@@ -30,7 +30,7 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
 #wp{font-size:18px;font-weight:700;margin-top:4px}#co{color:var(--gold)}#hud small{font-size:14px;font-weight:700}
 #hud .m{position:absolute;left:50%;top:calc(10px + var(--t));transform:translateX(-50%);text-align:center;width:min(38vw,420px)}
 #night{font:400 23px Fondamento,serif;display:inline-block;background:#10204fa6;border-radius:6px 14px 7px 16px;padding:2px 16px}#bossw{height:12px;border:2px solid var(--snow);border-radius:8px;background:#10204f99;overflow:hidden;margin-top:5px}#boss{height:100%;background:var(--red)}
-#hud .r button{pointer-events:auto;min-height:44px;padding:4px 14px;font-size:15px;margin:6px 0 0 6px;background:#10204fbb;color:var(--snow)}
+#hud .r button{pointer-events:auto;width:44px;min-height:44px;padding:0;margin:4px 0 0;background:#10204f8c;color:var(--snow);display:inline-grid;place-items:center}#pm{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#1b3a74b3}#pm h2{font-size:44px}#pm button{min-width:210px}
 #card{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 2px 18px #10204f,0 0 4px #10204f}
 #card.on{opacity:1}#card h2{font-size:clamp(34px,6vw,64px)}#card p{margin:6px 0;font-size:20px}
 .bar{position:fixed;left:0;right:0;height:0;background:#0d1433;transition:height .6s;pointer-events:none}.bar.t{top:0}.bar.b{bottom:0}.cine .bar{height:7vh}.cine #hud{opacity:0}
@@ -41,8 +41,9 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
 <div id="hud" hidden>
  <div class="l"><div id="hp"></div><div id="spw"><div id="sp"></div></div><small id="spl">Christmas spirit</small><div id="wp"></div></div>
  <div class="m"><div id="night"></div><div id="bossw" hidden><div id="boss"></div></div></div>
- <div class="r"><div id="pr"></div><div id="el"></div><div id="co"></div><button id="quit" hidden>Quit to map</button><button id="pz">Pause</button><button id="mu">Sound on</button></div>
+ <div class="r"><div id="pr"></div><div id="el"></div><div id="co"></div><button id="pz" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
 </div>
+<div id="pm" hidden><h2>Paused</h2><button id="rs">Keep fighting</button><button id="mu">Sound on</button><button class="fs" hidden>Full screen</button><button id="quit">Quit to map</button></div>
 <div id="card" aria-live="polite"><h2 id="ct"></h2><p id="cs"></p></div>
 
 <style>
@@ -57,18 +58,20 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
 #end h2{font-size:clamp(32px,5vw,56px)}#end p{margin:0;max-width:36em}
 #pad{position:fixed;left:var(--sl);right:var(--sr);bottom:var(--b);height:62%;pointer-events:none}
 #stick{position:absolute;left:0;bottom:0;width:46%;height:100%;pointer-events:auto;touch-action:none}
-#base{position:absolute;left:24px;bottom:22px;width:124px;height:124px;border-radius:50%;background:#10204f66;border:2px solid #f3f9ff77}
-#knob{position:absolute;left:33px;top:33px;width:54px;height:54px;border-radius:50%;background:#f3f9ffcc}
-#pad button{position:absolute;pointer-events:auto;min-height:0;padding:0;border-radius:50%;background:#10204f8c;color:var(--snow);border:2px solid #f3f9ff99;font-size:15px;touch-action:none;width:52px;height:52px;font-size:13px}
-#pad button.on{background:#ffd479;color:var(--ink)}#pad .shoot,#pad .slash{width:80px;height:80px;font-size:17px}#pad .jump{width:72px;height:72px;font-size:16px}#pad .dash{width:62px;height:62px;font-size:15px}
-#pad .shoot{right:10px;bottom:16px;background:#d8263cb0}#pad .slash{right:98px;bottom:10px}#pad .jump{right:12px;bottom:106px}#pad .dash{right:94px;bottom:100px}
-#pad .bomb{right:12px;bottom:192px}#pad .cocoa{right:72px;bottom:192px}#pad .swap{right:132px;bottom:192px}#pad .sleigh{right:192px;bottom:192px}
-@media(orientation:landscape){#pad{height:74%}#pad .bomb{right:188px;bottom:10px}#pad .cocoa{right:248px;bottom:10px}#pad .swap{right:166px;bottom:74px}#pad .sleigh{right:226px;bottom:74px}}
+#base{position:absolute;left:22px;bottom:18px;width:92px;height:92px;border-radius:50%;border:2px solid #f3f9ff55;opacity:.55}#base.on{opacity:1;background:#10204f40}
+#knob{position:absolute;left:23px;top:23px;width:42px;height:42px;border-radius:50%;background:#f3f9ff99}
+#pad button{position:absolute;pointer-events:auto;min-height:0;padding:0;border-radius:50%;background:#10204f59;color:var(--snow);border:2px solid #f3f9ff80;touch-action:none;display:grid;place-items:center}#pad button[hidden]{display:none}
+#pad svg{width:52%;height:52%;pointer-events:none}#pad button.on{background:#f3f9ff80}
+#b-at{width:82px;height:82px;right:12px;bottom:12px}#pad #b-at{background:#d8263c99}#b-j{width:60px;height:60px;right:104px;bottom:10px}#b-da{width:50px;height:50px;right:18px;bottom:104px}#b-sp{width:56px;height:56px;right:82px;bottom:86px}#pad #b-sp{background:#ffd479e6;color:var(--ink);border-color:#fff}
+.touch #wp{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:2px;padding:0 10px 0 4px;background:#10204f59;border-radius:6px 14px 7px 16px;font-size:16px}.touch #wp canvas{position:static;width:58px;height:28px}
+.touch #spl{display:none}.touch #hp{height:26px}.touch #hp svg{width:20px;height:26px}.touch #spw{width:112px;height:8px;margin-top:3px}.touch #hud .r{font-size:15px;line-height:1.25}.touch #night{font-size:17px;padding:1px 12px}
+@media(max-width:620px){.touch #hud .m{top:calc(60px + var(--t));left:50%;width:auto}.touch #bossw{width:34vw}}
 </style>
 <div class="scr" id="title">
  <h1>North Pole Under Siege</h1>
  <p>Twelve levels until Christmas. Hold the gates, save the presents, and spend your coins on ridiculous weapons.</p>
- <div class="row" style="align-items:center"><button id="go">Play</button><span id="ver" style="font-size:15px">Version 1.6</span></div>
+ <div class="row" style="align-items:center"><button id="go">Play</button><button class="fs" hidden>Full screen</button><span id="ver" style="font-size:15px">Version 1.7</span></div>
+ <p id="tip" hidden>For full screen on iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
  <dl class="keys" id="kd">
  <dt>A D or arrows</dt><dd>Run (W, up or Space jumps)</dd><dt>J or Z</dt><dd>Slash. Every third hit is a spin</dd><dt>K or X</dt><dd>Hold to shoot. It aims for you</dd><dt>L or C</dt><dd>Dash</dd><dt>H or Tab</dt><dd>Switch weapon (R reloads)</dd><dt>U or E</dt><dd>Ornament bomb</dd><dt>I or Q</dt><dd>Drink cocoa to heal</dd><dt>O or F</dt><dd>Sleigh strike at full spirit</dd><dt>Stand by a gate</dt><dd>Repair it</dd></dl>
 </div>
@@ -228,7 +231,7 @@ function paintWorld(x,R,sky){
  for(let i=0;i<60;i++){const a=R()*(W+300)-150,y=20+R()*90;limb(x,a,y,a+30+R()*70,y+R()*4,-4,2.5,'#9fc2e2')}
  for(const a of [560,860,1530,1960,90,2290]){shape(x,[[a-52,8],[a-30,-14],[a+4,-24],[a+36,-12],[a+56,8]],'#f6fbff','#2e4d8a',2.5)}
 }
-function resize(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.6);cv.width=w*dpr;cv.height=h*dpr;S=Math.min(h/720,w/(w<h?640:900));vw=w/S;if(vw>W){S=w/W;vw=W}gy=h*(touch?(w<h?.62:.72):.82);buildScene()}
+function resize(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.6);cv.width=w*dpr;cv.height=h*dpr;S=Math.min(h/720,w/(w<h?640:900));vw=w/S;if(vw>W){S=w/W;vw=W}gy=h*(touch?(w<h?.7:.8):.82);buildScene()}
 /* ============ characters ============ */
 function santa(p){
  const f=p.face,run_=p.on&&Math.abs(p.vx)>40,ph=p.ph,air=!p.on,sw=run_?Math.sin(ph)*17:0,bob=run_?Math.abs(Math.cos(ph))*4:Math.sin(T*2.4)*1.4,lag=clamp(-p.vx*f*.05,-26,8),fall=clamp(p.vy*.02,-14,16);
@@ -348,7 +351,7 @@ let ND=null;
 const SCR=['title','map','shop','end'];function scr(id){for(const q of SCR)$(q).hidden=q!==id;if(id)$(id).scrollTop=0;$('hud').hidden=!!id;$('pad').hidden=!!id||!touch;if(id)$('card').classList.remove('on'),document.body.classList.remove('cine')}
 function startLevel(i){lvl=i;run=newRun();ND=LEVELS[i]||{name:'Endless Winter',tip:'How many waves can you hold?',sky:i%5,endless:true,w:[endless(0)]};layout(i);score=0;foes=[];shots=[];items=[];corpses=[];bits=[];rings=[];queue=[];sleigh=null;wave=-1;waveT=2.6;combo=0;freeze=0;
  gates=[905,1495].map(x=>({x,hp:gateMax(),bang:0}));players=[makePlayer()];elves=[];for(let k=0;k<run.elves;k++)elves.push({x:1010+k*95,st:'work',ph:rnd(9),d:k%2?1:-1,cd:rnd(1,3)});
- mode='play';paused=false;$('quit').hidden=true;$('pz').textContent='Pause';buildScene();scr(null);card(ND.name,ND.tip,3000,true);cam=MID;document.activeElement?.blur()}
+ mode='play';paused=false;$('pm').hidden=true;buildScene();scr(null);card(ND.name,ND.tip,3000,true);cam=MID;document.activeElement?.blur()}
 function nextWave(){wave++;if(ND.endless&&wave>=ND.w.length)ND.w.push(endless(wave));if(wave>=ND.w.length)return winLevel();for(const[k,n]of ND.w[wave]){const m=FOES[k].boss||ND.endless?n:Math.round(n*(1+lvl*.07));for(let i=0;i<m;i++)queue.push(k)}const boss=queue.filter(k=>FOES[k].boss);queue=queue.filter(k=>!FOES[k].boss).sort(()=>Math.random()-.5);queue.unshift(...boss);spawnT=.6;if(wave)for(const q of gates)q.hp=Math.min(gateMax(),q.hp+gateMax()*.35);if(boss.length)card(FOES[boss[0]].boss,'He wants the whole pile',2600,true),play('roar');else if(wave)card('Wave '+(wave+1),'Gates patched up',1300)}
 function spawn(k){const F=FOES[k],side=Math.random()<.5?-1:1,m=TUNE.enemyHealth*(1+Math.min(lvl,11)*.07+(ND.endless?wave*.08:0));foes.push({k,side,x:side<0?-90:W+90,y:k==='jet'?-rnd(330,430):0,vx:0,vy:0,hp:F.hp*m,max:F.hp*m,r:F.r,dir:-side,ph:rnd(6),hit:0,stun:0,cd:1,wind:0,carry:null,t:0,st:'walk',grab:0,off:rnd(-70,70),on:true})}
 const star=on=>`<svg viewBox="0 0 24 24"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L2 9.400l7-.8z" fill="${on?'#ffc845':'#10204f33'}" stroke="#121a3c" stroke-width="1.800" stroke-linejoin="round"/></svg>`,starsOf=n=>[1,2,3].map(i=>star(i<=n)).join('');
@@ -378,16 +381,17 @@ function target(x,y,R=900){let b=null,bd=R;for(const e of foes){const d=Math.hyp
 function lock(p){const sc=e=>e.dead||e.gone||Math.abs(e.x-p.x)>vw*.56?1e9:Math.hypot(e.x-p.x,e.y-e.r-p.y+50)*(e.carry?.5:1)*((e.x-p.x)*p.face<0?1.7:1);let b=null,bs=1e9;for(const e of foes){const q=sc(e)*(e===p.tgt?.6:1);if(q<bs){bs=q;b=e}}return b}
 function toss(x,y,tx,ty,sp,o){const d=Math.max(40,Math.hypot(tx-x,ty-y)),t=d/sp;shots.push(Object.assign({x,y,vx:(tx-x)/t,vy:(ty-y)/t-.5*(o.g||0)*t,l:2.4,r:8},o))}
 function stepPlayer(p,dt){const i=p.in;
+ if(touch){p.atq=Math.max(0,(p.atq||0)-dt);const on=i.at||p.atq>0;let c=1e9;if(on)for(const e of foes)c=Math.min(c,Math.hypot(e.x-p.x,e.y-e.r-p.y+48)-e.r);i.sl=on&&c<82+reach()?1:0;i.th=on&&!i.sl?1:0;if(p.hp<=2&&p.sp>=33&&p.down<=0)i.he=1}
  for(const k of['inv','dcd','slashT','scd','throwT','tcd','coy','buf'])p[k]=Math.max(0,p[k]-dt);p.sq*=.86;
  if(p.down>0){p.down-=dt;p.vx*=.9;if(p.down<=0){p.hp=Math.max(3,maxHp()-2);p.inv=2;puff(p.x,p.y-30,24)}}
  const free=p.down<=0;if(i.jp)p.buf=.12;
  if(p.dash>0){p.dash-=dt;p.vx=p.face*TUNE.dash;p.vy=0;if(Math.random()<.8)puff(p.x-p.face*20,p.y-rnd(10,70),1,'#ffffff',50);if(up('sleigh'))for(const e of foes)if(!p.hitSet.has(e)&&Math.abs(e.x-p.x)<e.r+34&&Math.abs(e.y-e.r-p.y+45)<e.r+45){p.hitSet.add(e);strike(e,15,p.face*300,-300,true);play('hit')}if(p.dash<=0)p.vx=p.face*300}
- else if(free){const mv=i.r-i.l;if(p.inv<.85)p.vx=lerp(p.vx,mv*TUNE.runSpeed,1-Math.exp(-dt*(p.on?17:10)));if(mv&&p.slashT<=0&&!(i.th||p.thq>0))p.face=mv;
+ else if(free){const mv=i.r-i.l;if(p.inv<.85)p.vx=lerp(p.vx,mv*TUNE.runSpeed,1-Math.exp(-dt*(p.on?17:10)));if(mv&&p.slashT<=0&&!(i.th||i.at||p.thq>0))p.face=mv;
   if(i.da&&p.dcd<=0){p.dash=.17;p.dcd=.62;p.hitSet=new Set;play('dash')}
   if(p.buf>0&&(p.coy>0||p.air<up('leap'))){if(p.coy<=0){p.air++;puff(p.x,p.y,10)}p.vy=-TUNE.jump;p.on=false;p.coy=p.buf=0;p.sq=-.14;play('jump')}
   if(!i.j&&p.vy<-380&&!p.pogo)p.vy=lerp(p.vy,-380,.4);
   p.cbT-=dt;if(i.sl&&p.scd<=0){p.cb=p.cbT>0?(p.cb+1)%3:0;p.cbT=.7;p.fin=p.cb===2;p.slashT=p.fin?.3:.2;p.scd=p.fin?.44:.27;p.gunT=0;p.alt=!p.alt;p.hitSet=new Set;let near=null,bd=1e9;for(const e of foes){const d=Math.hypot(e.x-p.x,e.y-e.r-p.y+48)-e.r;if(d<bd){bd=d;near=e}}
-   const dx=near?near.x-p.x:0,dy=near?near.y-near.r-p.y+48:0,close=near&&bd<95+reach();if(close&&!mv&&Math.abs(dx)>12)p.face=sgn(dx);
+   const dx=near?near.x-p.x:0,dy=near?near.y-near.r-p.y+48:0,close=near&&bd<95+reach();if(close&&(!mv||i.at)&&Math.abs(dx)>12)p.face=sgn(dx);
    p.sd=!p.on&&(i.d||close&&dy>45&&Math.abs(dx)<near.r+30)?2:(i.u&&p.on)||close&&dy<-60&&Math.abs(dx)<near.r+45?1:0;if(p.fin&&p.sd)p.fin=false,p.slashT=.2;if(p.on&&!p.sd)p.vx+=p.face*(p.fin?420:210);play(p.fin?'dash':'slash')}
   const G=GUNS[p.gun],hands=1+up('mitts')*.22;if(i.sw){let n=p.gun;do n=(n+i.sw+GUNS.length)%GUNS.length;while(!save.guns.includes(GUNS[n].id));if(n!==p.gun){p.gun=n;save.last=GUNS[n].id;p.rel=0;p.gunT=1;play('reload')}}
   p.gunT-=dt;if(p.rel>0){p.rel-=dt*hands;if(p.rel<=0){p.ammo[p.gun]=G.mag;play('reload')}}else if(G.mag&&(p.ammo[p.gun]<=0||i.rl&&p.ammo[p.gun]<G.mag))p.rel=G.rel;
@@ -486,8 +490,8 @@ function render(dt){const p=players[0];const tgt=mode==='title'?(vw>900?1080:MID
  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#fff';const bl=ND&&ND.wind&&mode==='play'?3:1;for(const f of flakes){f.y+=dt*.055*f.z*bl;f.x+=dt*(Math.sin(T+f.s)*.012-.018*f.z*bl*bl);if(f.y>1)f.y-=1;const x=(((f.x-cam*f.z*.00022)%1)+1)%1;g.globalAlpha=.35+f.z*.33;g.beginPath();g.arc(x*w,f.y*h,f.z*2.3*(f.z>1.35?2:1),0,TAU);g.fill()}g.globalAlpha=1;g.drawImage(layers.vig,0,0,w,h);
  if(mode==='play')hud(p)}
 const bauble=on=>`<svg viewBox="0 0 27 34"><path d="M10 7h7v5h-7z" fill="#ffd479" stroke="#121a3c" stroke-width="2"/><circle cx="13.5" cy="21" r="10.5" fill="${on?'#d8263c':'#10204f88'}" stroke="#f3f9ff" stroke-width="2.4"/>${on?'<path d="M7.5 19q2-5 6-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>':''}</svg>`;
-let hk='';function hud(p){const boss=foes.find(e=>FOES[e.k].boss),G=GUNS[p.gun],k=[p.hp,maxHp(),run.presents,run.elves,run.coins,lvl,p.gun,p.ammo[p.gun],p.rel>0,p.sp>=100].join();if(k!==hk){hk=k;$('hp').innerHTML=Array.from({length:maxHp()},(_,i)=>bauble(i<p.hp)).join('');$('pr').textContent=run.presents+' presents';$('el').textContent=run.elves+(run.elves===1?' elf':' elves');$('co').textContent=save.coins+run.coins+' coins';$('wp').textContent=G.name+(G.mag?p.rel>0?': reloading':': '+p.ammo[p.gun]+' of '+G.mag:'');$('spl').textContent=p.sp>=100?(touch?'Sleigh ready!':'Press O for the sleigh!'):'Christmas spirit'}
- $('sp').style.width=p.sp+'%';if(touch)$('b-ul').classList.toggle('on',p.sp>=100);const t=boss?FOES[boss.k].boss:ND.endless?`Endless, wave ${Math.max(1,wave+1)}`:`Level ${lvl+1}, wave ${Math.max(1,wave+1)} of ${ND.w.length}`;if($('night').textContent!==t)$('night').textContent=t;$('bossw').hidden=!boss;if(boss)$('boss').style.width=clamp(boss.hp/boss.max*100,0,100)+'%'}
+let hk='';function hud(p){const boss=foes.find(e=>FOES[e.k].boss),G=GUNS[p.gun],k=[p.hp,maxHp(),run.presents,run.elves,run.coins,lvl,p.gun,p.ammo[p.gun],p.rel>0,p.sp>=100].join();if(k!==hk){hk=k;$('hp').innerHTML=Array.from({length:maxHp()},(_,i)=>bauble(i<p.hp)).join('');$('pr').textContent=run.presents+' presents';$('el').textContent=run.elves+(run.elves===1?' elf':' elves');$('co').textContent=save.coins+run.coins+' coins';if(touch){let c=$('wp').firstChild;if(!c||!c.getContext){$('wp').replaceChildren(c=mk(174,84),document.createElement('span'))}if(c.gun!==G.id){c.gun=G.id;g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,174,84);g.lineCap=g.lineJoin='round';g.scale(1.75,1.75);g.translate(33,23);gun(G.id);g=ctx}c.nextSibling.textContent=G.mag?p.rel>0?'...':p.ammo[p.gun]:''}else $('wp').textContent=G.name+(G.mag?p.rel>0?': reloading':': '+p.ammo[p.gun]+' of '+G.mag:'');$('spl').textContent=p.sp>=100?'Press O for the sleigh!':'Christmas spirit'}
+ $('sp').style.width=p.sp+'%';if(touch){const b=$('b-sp'),q=p.sp>=100?2:p.sp>=33?1:0;b.hidden=!q;if(q&&b.q!==q){b.q=q;b.setAttribute('aria-label',q>1?'Sleigh strike':'Bomb');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">'+(q>1?'<path d="M3 8c1 6 2 8 5 8h9c3 0 3-3 3-6-2 0-2 2-4 2H9C7 12 7 8 3 8zM4 20h14c2 0 3-1 3-2M8 16v4M16 16v4"/>':'<circle cx="12" cy="14" r="7"/><path d="M10 4.500h4V7h-4zM6 13q6 3 12 0"/>')+'</svg>'}}const t=boss?FOES[boss.k].boss:ND.endless?`Endless, wave ${Math.max(1,wave+1)}`:`Level ${lvl+1}, wave ${Math.max(1,wave+1)} of ${ND.w.length}`;if($('night').textContent!==t)$('night').textContent=t;$('bossw').hidden=!boss;if(boss)$('boss').style.width=clamp(boss.hp/boss.max*100,0,100)+'%'}
 /* ============ input ============ */
 const KEY={KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',KeyS:'d',ArrowDown:'d',KeyW:'j',ArrowUp:'j',Space:'j',KeyJ:'sl',KeyK:'th',ShiftLeft:'da',ShiftRight:'da',KeyL:'da',KeyE:'bo',KeyQ:'he',KeyF:'ul',KeyR:'rl',KeyU:'bo',KeyI:'he',KeyO:'ul',KeyH:'sw',Tab:'sw',KeyZ:'sl',KeyX:'th',KeyC:'da'};
 const held=new Set;
@@ -500,20 +504,30 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mpos=e;if(mth)
 /* Built for a trackpad: the pointer only aims while a right click (two-finger click) is held. */
 cv.addEventListener('mousedown',e=>{if(mode!=='play'||touch)return;const i=players[0].in;if(e.button===2){mth=true;aim(e);i.th=1;players[0].thq=.2}else if(e.button===0&&!e.ctrlKey)i.sl=1});
 addEventListener('mouseup',e=>{const i=players[0]?.in;if(!i)return;if(e.button===2){i.th=0;mth=false;i.aim=null}else i.sl=0});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('blur',()=>{held.clear();const i=players[0]?.in;if(i)for(const k of['l','r','u','d','j','sl','th'])i[k]=0;if(mode==='play'&&!paused)pause()});
-function pause(){if(mode!=='play')return;paused=!paused;$('quit').hidden=!paused;$('pz').textContent=paused?'Resume':'Pause';clearTimeout(card.t);document.body.classList.remove('cine');if(paused){$('ct').textContent='Paused';$('cs').textContent='Press P or Resume to keep fighting';$('card').classList.add('on')}else $('card').classList.remove('on')}
+addEventListener('blur',()=>{held.clear();const i=players[0]?.in;if(i)for(const k of['l','r','u','d','j','sl','th','at'])i[k]=0;if(mode==='play'&&!paused)pause()});
+function pause(){if(mode!=='play')return;paused=!paused;clearTimeout(card.t);document.body.classList.remove('cine');$('card').classList.remove('on');$('pm').hidden=!paused}
 function mute(){muted=!muted;if(out)out.gain.value=muted?0:.5;$('mu').textContent=muted?'Sound off':'Sound on'}
-$('pz').onclick=e=>{pause();e.currentTarget.blur()};$('mu').onclick=e=>{mute();e.currentTarget.blur()};
-$('go').onclick=()=>{audio();map()};$('toshop').onclick=shop;$('tomap').onclick=map;$('quit').onclick=()=>{paused=false;bank();map()};
-if(touch){$('kd').innerHTML='<dt>Left thumb</dt><dd>Drag to run. Pull down to drop off a ledge</dd><dt>Shoot</dt><dd>Hold it. It aims for you</dd><dt>Bomb, Cocoa, Sleigh</dt><dd>Spend Christmas spirit</dd><dt>Stand by a gate</dt><dd>Repair it</dd><dt>Best view</dt><dd>Turn your phone sideways</dd>';
+$('pz').onclick=e=>{pause();e.currentTarget.blur()};$('rs').onclick=()=>pause();$('mu').onclick=e=>{mute();e.currentTarget.blur()};
+/* full screen: a real toggle where the browser has one; iPhones get the Home Screen tip instead */
+const de=document.documentElement,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement,canFs=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(de.requestFullscreen||de.webkitRequestFullscreen);
+const goFs=()=>{try{const q=de.requestFullscreen?de.requestFullscreen({navigationUI:'hide'}):de.webkitRequestFullscreen();q?.catch?.(()=>{})}catch(e){}},standalone=navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+for(const b of document.querySelectorAll('.fs')){b.hidden=!canFs||standalone;b.onclick=()=>{fsOn()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):goFs();b.blur()}}
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{for(const b of document.querySelectorAll('.fs'))b.textContent=fsOn()?'Exit full screen':'Full screen'});
+$('tip').hidden=canFs||standalone||!touch||self!==top;
+$('go').onclick=()=>{audio();if(touch&&canFs&&!standalone&&!fsOn())goFs();map()};$('toshop').onclick=shop;$('tomap').onclick=map;$('quit').onclick=()=>{paused=false;$('pm').hidden=true;bank();map()};
+if(touch){document.body.classList.add('touch');
+ $('kd').innerHTML='<dt>Left thumb</dt><dd>Drag to run</dd><dt>Red button</dt><dd>Hold to fight. Santa shoots far penguins and slashes close ones</dd><dt>Gold button</dt><dd>Appears when a bomb or the sleigh is ready</dd><dt>Weapon, top left</dt><dd>Tap to switch</dd><dt>Best view</dt><dd>Turn your phone sideways</dd>';
+ const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
  $('pad').innerHTML='<div id="stick"><div id="base"><div id="knob"></div></div></div>';
- for(const[t,k]of[['Shoot','th'],['Slash','sl'],['Jump','j'],['Dash','da'],['Bomb','bo'],['Cocoa','he'],['Swap','sw'],['Sleigh','ul']]){const b=document.createElement('button');b.textContent=t;b.className=t.toLowerCase();b.id='b-'+k;
-  b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}if(k==='th'&&players[0])players[0].thq=.2;b.classList.add('on');act(k,true)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{b.classList.remove('on');act(k,false)};$('pad').append(b)}
+ for(const[k,t,d]of[['at','Attack','<path d="M8 21V8a4.500 4.500 0 0 1 9 0v2"/><path d="M8 17l0 0M8 12.500l0 0" stroke-width="4"/>'],['j','Jump','<path d="M12 20V5M5 12l7-7 7 7"/>'],['da','Dash','<path d="M5 5l7 7-7 7M13 5l7 7-7 7"/>'],['sp','Special','']]){const b=document.createElement('button');b.innerHTML=ic(d);b.setAttribute('aria-label',t);b.id='b-'+k;b.hidden=k==='sp';
+  const send=on=>act(k==='sp'?(players[0]&&players[0].sp>=100?'ul':'bo'):k,on);
+  b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');if(k==='at'&&players[0])players[0].atq=.2;send(true)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{b.classList.remove('on');if(k!=='sp')act(k,false)};$('pad').append(b)}
+ $('wp').onpointerdown=e=>{e.preventDefault();act('sw',true)};
  /* floating thumb stick: it appears wherever the left thumb lands */
  const st=$('stick'),ba=$('base'),kn=$('knob');let id=null,ox=0,oy=0;
- const move=e=>{const dx=e.clientX-ox,dy=e.clientY-oy,d=Math.hypot(dx,dy)||1,m=Math.min(d,44);kn.style.transform=`translate(${dx/d*m}px,${dy/d*m}px)`;act('l',dx<-11);act('r',dx>11);act('d',dy>30&&dy>Math.abs(dx))};
- const stop=e=>{if(e&&e.pointerId!==id)return;id=null;kn.style.transform='';ba.style.cssText='';act('l',false);act('r',false);act('d',false)};
- st.onpointerdown=e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;ox=e.clientX;oy=e.clientY;try{st.setPointerCapture(id)}catch(_){}const q=st.getBoundingClientRect();ba.style.left=ox-q.left-62+'px';ba.style.bottom=q.bottom-oy-62+'px'};
+ const move=e=>{const dx=e.clientX-ox,dy=e.clientY-oy,d=Math.hypot(dx,dy)||1,m=Math.min(d,34);kn.style.transform=`translate(${dx/d*m}px,${dy/d*m}px)`;act('l',dx<-11);act('r',dx>11);act('d',dy>30&&dy>Math.abs(dx))};
+ const stop=e=>{if(e&&e.pointerId!==id)return;id=null;kn.style.transform='';ba.style.cssText='';ba.classList.remove('on');act('l',false);act('r',false);act('d',false)};
+ st.onpointerdown=e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;ox=e.clientX;oy=e.clientY;try{st.setPointerCapture(id)}catch(_){}const q=st.getBoundingClientRect();ba.style.left=ox-q.left-46+'px';ba.style.bottom=q.bottom-oy-46+'px';ba.classList.add('on')};
  st.onpointermove=e=>{if(e.pointerId===id)move(e)};st.onpointerup=st.onpointercancel=stop;
  for(const n of['gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
  document.addEventListener('touchmove',e=>{if(!e.target.closest('.scr'))e.preventDefault()},{passive:false})}
