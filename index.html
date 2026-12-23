@@ -70,7 +70,7 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
 <div class="scr" id="title">
  <h1>North Pole Under Siege</h1>
  <p>Twelve levels until Christmas. Hold the gates, save the presents, and spend your coins on ridiculous weapons.</p>
- <div class="row" style="align-items:center"><button id="go">Play</button><button class="fs" hidden>Full screen</button><span id="ver" style="font-size:15px">Version 1.8</span></div>
+ <div class="row" style="align-items:center"><button id="go">Play</button><button class="fs" hidden>Full screen</button><span id="ver" style="font-size:15px">Version 1.9</span></div>
  <p id="tip" hidden>For full screen on iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
  <dl class="keys" id="kd">
  <dt>A D or arrows</dt><dd>Run (W, up or Space jumps)</dd><dt>J or Z</dt><dd>Slash. Every third hit is a spin</dd><dt>K or X</dt><dd>Hold to shoot. It aims for you</dd><dt>L or C</dt><dd>Dash</dd><dt>H or Tab</dt><dd>Switch weapon (R reloads)</dd><dt>U or E</dt><dd>Ornament bomb</dd><dt>I or Q</dt><dd>Drink cocoa to heal</dd><dt>O or F</dt><dd>Sleigh strike at full spirit</dd><dt>Stand by a gate</dt><dd>Repair it</dd></dl>
@@ -334,8 +334,10 @@ function audio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudio
 function tone(f,t,d,v,type='sine',to=out,slide){if(!ac)return;const o=ac.createOscillator(),q=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);q.gain.setValueAtTime(.0001,t);q.gain.linearRampToValueAtTime(v,t+.006);q.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(q).connect(to);o.start(t);o.stop(t+d+.02)}
 let nb;function noise(d,v,f,t){if(!ac)return;t=t||ac.currentTime;if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=ac.createBufferSource(),q=ac.createGain(),l=ac.createBiquadFilter();s.buffer=nb;l.type='bandpass';l.frequency.value=f;q.gain.setValueAtTime(v,t);q.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(l).connect(q).connect(out);s.start(t,rnd(.4),d+.02)}
 const N=m=>440*2**((m-69)/12),sfx={slash(){noise(.13,.35,2600)},hit(){noise(.09,.6,700);tone(190,ac?.currentTime,.12,.35,'triangle',out,70)},throw(){noise(.08,.2,1500)},hurt(){tone(300,ac?.currentTime,.3,.4,'sawtooth',out,80)},dash(){noise(.22,.3,1100)},boom(){noise(.5,.9,240);tone(110,ac?.currentTime,.5,.6,'sine',out,34)},get(){[76,81,88].forEach((n,i)=>tone(N(n),ac?.currentTime+i*.07,.3,.2))},steal(){[70,66,61].forEach((n,i)=>tone(N(n),ac?.currentTime+i*.11,.25,.22,'triangle'))},roar(){noise(1,.8,320);tone(120,ac?.currentTime,.9,.45,'sawtooth',out,55)},rifle(){noise(.06,.38,1900);tone(240,ac?.currentTime,.06,.22,'square',out,90)},shotgun(){noise(.24,.9,900);tone(140,ac?.currentTime,.2,.5,'triangle',out,45)},bow(){tone(900,ac?.currentTime,.12,.2,'triangle',out,260);noise(.08,.25,3800)},coin(){tone(1320,ac?.currentTime,.07,.12,'square');tone(1760,ac?.currentTime+.06,.16,.11,'square')},hammer(){noise(.05,.5,1200);tone(420,ac?.currentTime,.06,.25,'triangle',out,200)},reload(){noise(.05,.3,2400);tone(500,ac?.currentTime+.07,.05,.15,'square')},bells(){for(let i=0;i<10;i++)tone(N(88+i%2*3),ac?.currentTime+i*.09,.2,.16)},jump(){tone(280,ac?.currentTime,.1,.1,'sine',out,430)}};
-const play=k=>{if(ac&&!muted)sfx[k]()};
-function music(){if(!ac||ac.state!=='running')return;const st=mode==='play'&&!paused?.158:.2;if(nextT<ac.currentTime-.5)nextT=ac.currentTime+.05;while(nextT<ac.currentTime+.2){const i=beat%6,bar=Math.floor(beat/6),sec=Math.floor(bar/8)%3,fight=mode==='play'&&foes.length,hi=sec===1?4:0;
+const play=k=>{if(ac&&!muted&&!paused)sfx[k]()};
+/* pausing freezes all sound mid-note; resuming picks the tune up from the same spot */
+function hush(){if(!ac)return;const p=paused;(p?ac.suspend():ac.resume()).then(()=>{if(p!==paused)hush()}).catch(()=>{})}
+function music(){if(!ac||paused||ac.state!=='running')return;const st=mode==='play'?.158:.2;if(nextT<ac.currentTime-.5)nextT=ac.currentTime+.05;while(nextT<ac.currentTime+.2){const i=beat%6,bar=Math.floor(beat/6),sec=Math.floor(bar/8)%3,fight=mode==='play'&&foes.length,hi=sec===1?4:0;
  const m=[82,null,81,82,79,null][i];if(m)tone(N(m+(hi&&bar%2?hi-1:0)),nextT,.55,.3,'sine',mus);if(m)tone(N(m+12),nextT,.2,.07,'sine',mus);
  if(i===0)tone(N([55,53,51,50][bar%4]),nextT,1.1,.42,'triangle',mus);if(sec===2&&i%2===0)tone(N([67,65,63,62][bar%4]+[0,3,7][i/2]),nextT,.4,.17,'triangle',mus);
  if(fight){if(i===0)tone(95,nextT,.16,.4,'sine',out,42);if(i===4)noise(.05,.09,5200,nextT);if(i===2)noise(.05,.06,6500,nextT)}beat++;nextT+=st}}
@@ -351,7 +353,7 @@ let ND=null;
 const SCR=['title','map','shop','end'];function scr(id){for(const q of SCR)$(q).hidden=q!==id;if(id)$(id).scrollTop=0;$('hud').hidden=!!id;$('pad').hidden=!!id||!touch;if(id)$('card').classList.remove('on'),document.body.classList.remove('cine')}
 function startLevel(i){lvl=i;run=newRun();ND=LEVELS[i]||{name:'Endless Winter',tip:'How many waves can you hold?',sky:i%5,endless:true,w:[endless(0)]};layout(i);score=0;foes=[];shots=[];items=[];corpses=[];bits=[];rings=[];queue=[];sleigh=null;wave=-1;waveT=2.6;combo=0;freeze=0;
  gates=[905,1495].map(x=>({x,hp:gateMax(),bang:0}));players=[makePlayer()];elves=[];for(let k=0;k<run.elves;k++)elves.push({x:1010+k*95,st:'work',ph:rnd(9),d:k%2?1:-1,cd:rnd(1,3)});
- mode='play';paused=false;$('pm').hidden=true;buildScene();scr(null);card(ND.name,ND.tip,3000,true);cam=MID;document.activeElement?.blur()}
+ mode='play';paused=false;hush();$('pm').hidden=true;buildScene();scr(null);card(ND.name,ND.tip,3000,true);cam=MID;document.activeElement?.blur()}
 function nextWave(){wave++;if(ND.endless&&wave>=ND.w.length)ND.w.push(endless(wave));if(wave>=ND.w.length)return winLevel();for(const[k,n]of ND.w[wave]){const m=FOES[k].boss||ND.endless?n:Math.round(n*(1+lvl*.07));for(let i=0;i<m;i++)queue.push(k)}const boss=queue.filter(k=>FOES[k].boss);queue=queue.filter(k=>!FOES[k].boss).sort(()=>Math.random()-.5);queue.unshift(...boss);spawnT=.6;if(wave)for(const q of gates)q.hp=Math.min(gateMax(),q.hp+gateMax()*.35);if(boss.length)card(FOES[boss[0]].boss,'He wants the whole pile',2600,true),play('roar');else if(wave)card('Wave '+(wave+1),'Gates patched up',1300)}
 function spawn(k){const F=FOES[k],side=Math.random()<.5?-1:1,m=TUNE.enemyHealth*(1+Math.min(lvl,11)*.07+(ND.endless?wave*.08:0));foes.push({k,side,x:side<0?-90:W+90,y:k==='jet'?-rnd(330,430):0,vx:0,vy:0,hp:F.hp*m,max:F.hp*m,r:F.r,dir:-side,ph:rnd(6),hit:0,stun:0,cd:1,wind:0,carry:null,t:0,st:'walk',grab:0,off:rnd(-70,70),on:true})}
 const star=on=>`<svg viewBox="0 0 24 24"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L2 9.400l7-.8z" fill="${on?'#ffc845':'#10204f33'}" stroke="#121a3c" stroke-width="1.800" stroke-linejoin="round"/></svg>`,starsOf=n=>[1,2,3].map(i=>star(i<=n)).join('');
@@ -505,7 +507,7 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mpos=e;if(mth)
 cv.addEventListener('mousedown',e=>{if(mode!=='play'||touch)return;const i=players[0].in;if(e.button===2){mth=true;aim(e);i.th=1;players[0].thq=.2}else if(e.button===0&&!e.ctrlKey)i.sl=1});
 addEventListener('mouseup',e=>{const i=players[0]?.in;if(!i)return;if(e.button===2){i.th=0;mth=false;i.aim=null}else i.sl=0});addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',()=>{held.clear();const i=players[0]?.in;if(i)for(const k of['l','r','u','d','j','sl','th','at'])i[k]=0;if(mode==='play'&&!paused)pause()});
-function pause(){if(mode!=='play')return;paused=!paused;clearTimeout(card.t);document.body.classList.remove('cine');$('card').classList.remove('on');$('pm').hidden=!paused}
+function pause(){if(mode!=='play')return;paused=!paused;hush();clearTimeout(card.t);document.body.classList.remove('cine');$('card').classList.remove('on');$('pm').hidden=!paused}
 function mute(){muted=!muted;if(out)out.gain.value=muted?0:.5;$('mu').textContent=muted?'Sound off':'Sound on'}
 $('pz').onclick=e=>{pause();e.currentTarget.blur()};$('rs').onclick=()=>pause();$('mu').onclick=e=>{mute();e.currentTarget.blur()};
 /* full screen: a real toggle where the browser has one; iPhones get the Home Screen tip instead */
@@ -514,7 +516,7 @@ const goFs=()=>{try{const q=de.requestFullscreen?de.requestFullscreen({navigatio
 for(const b of document.querySelectorAll('.fs')){b.hidden=!canFs||standalone;b.onclick=()=>{fsOn()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):goFs();b.blur()}}
 for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{for(const b of document.querySelectorAll('.fs'))b.textContent=fsOn()?'Exit full screen':'Full screen'});
 $('tip').hidden=canFs||standalone||!touch||self!==top;
-$('go').onclick=()=>{audio();if(touch&&canFs&&!standalone&&!fsOn())goFs();map()};$('toshop').onclick=shop;$('tomap').onclick=map;$('quit').onclick=()=>{paused=false;$('pm').hidden=true;bank();map()};
+$('go').onclick=()=>{audio();if(touch&&canFs&&!standalone&&!fsOn())goFs();map()};$('toshop').onclick=shop;$('tomap').onclick=map;$('quit').onclick=()=>{paused=false;hush();$('pm').hidden=true;bank();map()};
 if(touch){document.body.classList.add('touch');
  $('kd').innerHTML='<dt>Left thumb</dt><dd>Drag to run</dd><dt>Red button</dt><dd>Hold to fight. Santa shoots far penguins and slashes close ones</dd><dt>Gold button</dt><dd>Appears when a bomb or the sleigh is ready</dd><dt>Weapon, top left</dt><dd>Tap to switch</dd><dt>Best view</dt><dd>Turn your phone sideways</dd>';
  const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -532,7 +534,7 @@ if(touch){document.body.classList.add('touch');
  for(const n of['gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
  document.addEventListener('touchmove',e=>{if(!e.target.closest('.scr'))e.preventDefault()},{passive:false})}
 /* phones suspend sound when you switch apps; wake it on the next tap */
-addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ac.resume()},true);
+addEventListener('pointerdown',()=>{if(ac&&!paused&&ac.state!=='running')ac.resume()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!paused)pause()});
 /* ============ loop ============ */
 let last=0,acc=0;
