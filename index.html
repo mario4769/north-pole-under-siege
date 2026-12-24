@@ -91,7 +91,7 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
  <h1 id="logo" aria-label="North Pole Under Siege"><canvas width="1240" height="660" aria-hidden="true"></canvas></h1>
  <div class="menu"><button id="go"><svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M6 17C2 6 14 3 26 6 40 0 58 1 72 5 90 0 112 1 128 5 146 0 166 2 178 6 190 3 199 8 194 17 192 25 184 25 180 18 174 14 168 16 165 22 161 29 153 28 151 20 140 14 118 15 106 17 103 26 94 26 91 18 74 14 60 15 50 18 47 28 37 28 34 19 28 15 22 16 19 20 15 26 8 25 6 17Z" fill="#fff" stroke="#121a3c" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>Play<span id="next"></span></button>
  <div class="row"><button class="ghost" id="hb">How to play</button><button class="ghost fs" hidden>Full screen</button><button class="ghost" id="fh" hidden>Full screen</button></div></div>
- <span id="ver">Version 2.1</span>
+ <span id="ver">Version 2.2</span>
 </div>
 <div id="how" role="dialog" aria-modal="true" aria-labelledby="hh" hidden><div><h2 id="hh">How to play</h2><p>Hold the gates, save the presents, and spend your coins on ridiculous weapons.</p>
  <dl class="keys" id="kd">
@@ -262,16 +262,34 @@ function resize(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.
 /* where the title menu starts, so Santa never stands behind the Play button */
 function seat(){const y=$('go').getBoundingClientRect().top;if(y)menuY=y}
 /* ============ characters ============ */
+/* ---- Santa's arms: every angle eases from where it was, so the cane and the throwing hand never jump ---- */
+const turn=(a,b)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d};
+function swing(p){return p.fin?[-1.2,-1.2+TAU]:p.sd===1?[.5,-2.5]:p.sd===2?[.1,2.6]:p.alt?[1.3,-1.6]:[-2,1.25]}
+function pose(p,dt){const G=GUNS[p.gun],k=r=>1-Math.exp(-dt*r),busy=p.gunT>0&&p.slashT<=0;
+ if(p.slashT>0){const u=1-p.slashT/(p.fin?.3:.2),[a,b]=swing(p),s=p.a0+turn(p.a0,a);p.ca=u<.16?lerp(s,a,u/.16):lerp(a,b,1-(1-(u-.16)/.84)**2.2);p.cb0=u<.16?p.ca:a;p.stow*=1-k(45)}
+ else{const run_=p.on&&Math.abs(p.vx)>40;p.ca+=turn(p.ca,busy?-2.3:run_?-.55+Math.sin(p.ph)*.18:-.9+Math.sin(T*2.4)*.03)*k(p.scd>.02?5:13);p.ca%=TAU;p.stow+=((busy?1:0)-p.stow)*k(busy?16:11)}
+ /* snowball arm: flick forward on the throw, follow through, scoop up a fresh one, wind up again */
+ const q=G.rate?clamp(1-p.tcd/G.rate,0,1):1;p.ha+=turn(p.ha,!busy||G.mag?.9:q<.3?p.ga+q*2.2:q>.66&&q<1?-1.25:.55)*k(q<.3?60:24)}
+function drawCane(x,y,a){const L=48+reach()*.55;g.save();g.translate(x,y);g.rotate(a);
+ const path=()=>{g.beginPath();g.moveTo(-11,0);g.lineTo(L,0);g.bezierCurveTo(L+20,0,L+22,24,L+7,24);g.quadraticCurveTo(L+1,24,L,17)};
+ path();g.strokeStyle=INK;g.lineWidth=13;g.stroke();path();g.strokeStyle='#fbfdff';g.lineWidth=7.4;g.stroke();
+ g.lineCap='butt';path();g.setLineDash([7,8.5]);g.lineDashOffset=-3;g.strokeStyle='#e2203c';g.stroke();g.setLineDash([]);g.lineDashOffset=0;g.lineCap='round';
+ g.globalAlpha*=.55;limb(g,-8,-1.9,L,-1.9,0,1.7,'#ffffff');g.restore()}
+/* the slash trail follows the cane itself: thick at the tip, thinning to nothing behind it */
+function swoosh(p){const f=p.face,u=p.slashT/(p.fin?.3:.2),rr=88+reach()+(p.fin?26:0),h1=p.ca,len=Math.min(Math.abs(h1-p.cb0),p.fin?3.6:2.3),d=sgn(h1-p.cb0);if(len<.12)return;
+ g.save();g.translate(p.x+f*6,p.y-50);g.scale(f,1);const fan=(R,th,col,al)=>{g.globalAlpha=al*Math.min(1,u*2.2);g.beginPath();const n=18;for(let i=0;i<=n;i++){const a=h1-d*len*i/n;g.lineTo(Math.cos(a)*R,Math.sin(a)*R)}for(let i=n;i>=0;i--){const t=1-i/n,a=h1-d*len*i/n,q=R-th*Math.sin(Math.min(1,t*1.12)*Math.PI*.5)**1.6;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fillStyle=col;g.fill()};
+ fan(rr+8,46,p.fin?'#ffb347':'#ff9aa8',.75);fan(rr+1,36,'#ffffff',.95);if(p.fin)fan(rr-30,16,'#ffd479',.8);g.restore();glow('white',p.x+f*(6+Math.cos(h1)*rr*.85),p.y-50+Math.sin(h1)*rr*.85,60,u*.6)}
 function santa(p){
  const f=p.face,run_=p.on&&Math.abs(p.vx)>40,ph=p.ph,air=!p.on,sw=run_?Math.sin(ph)*17:0,bob=run_?Math.abs(Math.cos(ph))*4:Math.sin(T*2.4)*1.4,lag=clamp(-p.vx*f*.05,-26,8),fall=clamp(p.vy*.02,-14,16);
  g.save();g.translate(p.x,p.y);if(p.down>0){g.translate(0,-6);g.rotate(-1.45*f)}g.scale(f,1);if(p.dash>0){g.transform(1.18,0,-.24,.86,0,0)}else{const q=clamp(p.sq,-.2,.2);g.scale(1+q,1-q)}
  if(p.inv>0&&Math.sin(T*50)>0&&p.dash<=0)g.globalAlpha=.45;
  const legs=air?[[-11,-8+fall*.3],[13,-16]]:[[-9+sw,0-Math.max(0,Math.cos(ph))*(run_?9:0)],[9-sw,0-Math.max(0,-Math.cos(ph))*(run_?9:0)]];
  for(const [i,l] of legs.entries()){limb(g,i?5:-5,-28-bob,l[0],l[1]-5,i?-5:5,6,INK);shape(g,[[l[0]-7,l[1]-9],[l[0]+4,l[1]-10],[l[0]+13,l[1]-2],[l[0]+9,l[1]+2],[l[0]-8,l[1]+2]],INK)}
- const G=GUNS[p.gun],armed=p.gunT>0&&G.mag&&p.slashT<=0,at=p.slashT>0?1-p.slashT/.2:0,ang=p.slashT>0?(p.fin?-1.2+(1-p.slashT/.3)*TAU:p.sd===1?lerp(-2.7,-.5,at):p.sd===2?lerp(.3,2.5,at):lerp(-1.6,1.1,at)*(p.alt?-1:1)):run_?-.5+sw*.02:-.9;
- const hx=6+Math.cos(ang)*25,hy=-52-bob+Math.sin(ang)*22;
+ const G=GUNS[p.gun],armed=p.gunT>0&&G.mag&&p.slashT<=0,ang=p.ca,sv=clamp(p.stow,0,1),snow=!G.mag&&p.gunT>0&&p.slashT<=0;
+ /* the cane slides between his hand and a spot across his back */
+ const px=6+Math.cos(ang)*25,py=-52-bob+Math.sin(ang)*22,hx=lerp(px,-9,sv),hy=lerp(py,-34-bob,sv),onBack=sv>.5;
  /* back arm */
- const th=p.throwT>0;limb(g,-4,-52-bob,th?24:-17+sw*.5,th?-62:-36-bob,-6,6,INK);
+ if(onBack)drawCane(hx,hy,ang+.15*(1-sv));limb(g,-4,-52-bob,-17+sw*.5,-36-bob,-6,6,INK);
  if(G.mag&&!armed){g.save();g.translate(-12,-46-bob);g.rotate(-2.2);g.scale(.8,.8);gun(G.id);g.restore()}
  /* coat with trailing hem */
  shape(g,[[-8,-66-bob],[9,-66-bob],[17,-44-bob],[21+sw*.15,-20],[4,-15-bob],[-20+lag,-17+Math.max(0,-fall)*.4-bob],[-20+lag*.35,-40-bob]],'#d8263c',INK,3.6);
@@ -289,13 +307,10 @@ function santa(p){
  g.beginPath();g.moveTo(20,-10);g.quadraticCurveTo(18,-33,8,-37);g.quadraticCurveTo(-18,-46,tx,ty);g.quadraticCurveTo(-22,-22,-19,-9);g.strokeStyle=INK;g.lineWidth=3.4;g.stroke();
  dot(g,tx,ty,6.5,'#f8fcff',INK,3);if(has('crown'))poly(g,[[-17,-11],[-21,-36],[-9,-25],[-1,-44],[7,-26],[19,-38],[18,-12]],'#a7ecff',INK,3);limb(g,-20,-9,21,-10,-4,11.5,INK);limb(g,-20,-9,21,-10,-4,6,'#f8fcff');g.restore();
  if(armed){const k=p.throwT>0?rnd(3,7):0,a=p.ga;g.save();g.translate(4,-50-bob);g.rotate(a);g.translate(14-k,0);limb(g,-16,0,-2,5,4,6,INK);limb(g,-14,-2,20,4,-8,6,INK);gun(G.id);if(p.throwT>.05){poly(g,[[56,-3],[70,-14],[70,-5],[88,-2],[70,3],[72,12]],'#fff3b8','#ffb347',2.5)}g.restore();if(p.rel>0){g.save();g.scale(f,1);g.restore()}}else{
- /* cane arm */
- limb(g,7,-54-bob,hx,hy,6,6,INK);g.save();g.translate(hx,hy);g.rotate(ang+.15);const L=46+reach()*.55;
- const cane=()=>{g.beginPath();g.moveTo(-9,0);g.lineTo(L,0);g.quadraticCurveTo(L+18,0,L+17,14);g.quadraticCurveTo(L+13,23,L+5,16)};cane();g.strokeStyle=INK;g.lineWidth=11.5;g.stroke();cane();g.strokeStyle='#f8fcff';g.lineWidth=6;g.stroke();cane();g.setLineDash([7,9]);g.strokeStyle='#e2203c';g.stroke();g.setLineDash([]);g.restore();
- dot(g,hx,hy,5,'#2f8c74',INK,2.5)}g.restore();
- /* slash crescent */
- if(p.slashT>0){const a=p.slashT/(p.fin?.3:.2),rr=84+reach()+(p.fin?26:0);g.save();g.translate(p.x+(p.sd?0:f*12),p.y-48);g.scale(p.sd?1:f,1);g.rotate(p.fin?(1-a)*TAU*1.15-.6:p.sd===1?-Math.PI/2:p.sd===2?Math.PI/2:p.alt?-.12:.12);g.globalAlpha=Math.min(1,a*1.7);
-  const cr=(r,t,col)=>{g.beginPath();g.arc(0,0,r,-1.25,1.25);g.quadraticCurveTo(r*t,0,Math.cos(-1.25)*r,Math.sin(-1.25)*r);g.fillStyle=col;g.fill()};if(p.fin){g.rotate(-1.5);g.globalAlpha*=.6;cr(rr,1.05,'#ffd479');g.rotate(1.5);g.globalAlpha/=.6}cr(rr+6,1.02,p.fin?'#ffb347':'#ff9aa8');cr(rr,1.12,'#ffffff');g.restore();glow('white',p.x+(p.sd?0:f*60),p.y-48+(p.sd===1?-60:p.sd===2?60:0),95,a*.4)}
+ /* front arm: swings the cane, or throws snowballs while the cane rides on his back */
+ if(snow){const X=7+Math.cos(p.ha)*29,Y=-52-bob+Math.sin(p.ha)*27,q=clamp(1-p.tcd/G.rate,0,1);if(!onBack)drawCane(hx,hy,ang);limb(g,7,-54-bob,X,Y,5,6.5,INK);if(q>.45){const z=clamp((q-.45)*3.2,0,1);dot(g,X+Math.cos(p.ha)*4,Y+Math.sin(p.ha)*4-3,8*z,'#ffffff',INK,2.6)}dot(g,X,Y,5,'#2f8c74',INK,2.5)}
+ else{if(!onBack)drawCane(hx,hy,ang+.15);const X=onBack?lerp(px,18,sv):hx,Y=onBack?lerp(py,-38-bob,sv):hy;limb(g,7,-54-bob,X,Y,6,6.5,INK);dot(g,X,Y,5,'#2f8c74',INK,2.5)}}g.restore();
+ if(p.slashT>0)swoosh(p)
 }
 /* weapons are drawn pointing right, muzzle near x=54 */
 function gun(id){const ic=(pts)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.strokeStyle='#fffaf0';g.lineWidth=2.4;g.stroke()};
@@ -377,7 +392,7 @@ function music(){if(!ac||paused||ac.state!=='running')return;const duel=mode==='
  if(fight){if(i===0)tone(95,nextT,.16,.4,'sine',out,42);if(i===4)noise(.05,.09,5200,nextT);if(i===2)noise(.05,.06,6500,nextT);if(duel){if(i===3)tone(80,nextT,.15,.4,'sine',out,40);if(i%2===0)tone(N([31,31,34,29][bar%4]),nextT,.2,.2,'sawtooth',mus)}}beat++;nextT+=st}}
 /* ============ game logic ============ */
 /* Each player has its own input object. For co-op: push makePlayer(i) and point another key set at its `in`. */
-function makePlayer(){return{x:MID,y:0,vx:0,vy:0,face:1,on:true,ph:0,hp:maxHp(),sp:34,inv:0,dash:0,dcd:0,air:0,slashT:0,scd:0,sd:0,alt:false,hitSet:new Set,throwT:0,tcd:0,down:0,sq:0,coy:0,buf:0,gun:Math.max(0,GUNS.findIndex(q=>q.id===save.last&&save.guns.includes(q.id))),ammo:GUNS.map(q=>q.mag),rel:0,gunT:0,ga:0,cb:0,cbT:0,fin:false,in:{ul:0,rl:0,sw:0,l:0,r:0,u:0,d:0,j:0,jp:0,sl:0,th:0,da:0,bo:0,he:0,aim:null}}}
+function makePlayer(){return{x:MID,y:0,vx:0,vy:0,face:1,on:true,ph:0,hp:maxHp(),sp:34,inv:0,dash:0,dcd:0,air:0,slashT:0,scd:0,sd:0,alt:false,hitSet:new Set,ca:-.9,cb0:-.9,a0:-.9,stow:0,ha:.9,throwT:0,tcd:0,down:0,sq:0,coy:0,buf:0,gun:Math.max(0,GUNS.findIndex(q=>q.id===save.last&&save.guns.includes(q.id))),ammo:GUNS.map(q=>q.mag),rel:0,gunT:0,ga:0,cb:0,cbT:0,fin:false,in:{ul:0,rl:0,sw:0,l:0,r:0,u:0,d:0,j:0,jp:0,sl:0,th:0,da:0,bo:0,he:0,aim:null}}}
 const maxHp=()=>5+up('mug')+has('pelt');
 function puff(x,y,n,col='#ffffff',sp=200,kind='snow'){if(bits.length>420)return;for(let i=0;i<n;i++)bits.push({x,y,vx:rnd(-sp,sp),vy:rnd(-sp*1.2,sp*.3),r:rnd(2,kind==='snow'?7:5),l:rnd(.35,.9),m:.9,c:col,k:kind,a:rnd(TAU)})}
 function say(x,y,t){bits.push({x,y,vx:0,vy:-60,l:1.1,m:1.1,k:'text',t})}
@@ -406,7 +421,7 @@ function winLevel(){for(const i of items)if(i.k==='present')run.presents++;items
  play('fanfare');const run0=run,go=(f,ms)=>setTimeout(()=>{if(mode==='win'&&run===run0)f()},ms);for(let i=0;i<n;i++)go(()=>{play('s'+(i+1));confetti(MID+(i-1)*170,-430,calm?6:26,300)},620+i*380);
  if(!calm){cb.textContent='+0';for(let i=1;i<=20;i++)go(()=>{cb.textContent='+'+Math.round(sum*i/20);if(i%2)play('tick')},900+i*45)}}
 /* fireworks over the workshop while Santa and the elves celebrate */
-function party(dt){const p=players[0];p.y=calm?0:-Math.abs(Math.sin(T*5))*46;p.on=p.y>-3;p.face=Math.floor(T*.8)%2?1:-1;fwT-=dt;if(fwT>0)return;fwT=calm?1.6:rnd(.16,.36);const x=MID+rnd(-.5,.5)*vw*.95,y=-rnd(260,Math.max(430,gy/S-60)),c=PARTY[Math.floor(rnd(5))],n=calm?14:30,sp=rnd(230,380);if(bits.length<400)for(let i=0;i<n;i++){const a=i/n*TAU,q=sp*(i%2?1:.62);bits.push({x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-60,r:4.5,l:rnd(.8,1.25),m:1.1,c:i%2?c:'#fff3cf',k:'spark',a:0})}if(Math.random()<.5)play('pop')}
+function party(dt){const p=players[0];p.y=calm?0:-Math.abs(Math.sin(T*5))*46;p.on=p.y>-3;p.face=Math.floor(T*.8)%2?1:-1;pose(p,dt);fwT-=dt;if(fwT>0)return;fwT=calm?1.6:rnd(.16,.36);const x=MID+rnd(-.5,.5)*vw*.95,y=-rnd(260,Math.max(430,gy/S-60)),c=PARTY[Math.floor(rnd(5))],n=calm?14:30,sp=rnd(230,380);if(bits.length<400)for(let i=0;i<n;i++){const a=i/n*TAU,q=sp*(i%2?1:.62);bits.push({x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-60,r:4.5,l:rnd(.8,1.25),m:1.1,c:i%2?c:'#fff3cf',k:'spark',a:0})}if(Math.random()<.5)play('pop')}
 function show(t,p,a,fa,st){$('end').classList.remove('won');$('tiles').replaceChildren();$('prize').hidden=true;$('et').textContent=t;$('ep').textContent=p;$('est').innerHTML=st||'';$('e1').textContent=a;$('e1').onclick=fa;$('e2').textContent='Weapon shop';$('e2').onclick=shop;$('e3').textContent='All levels';$('e3').onclick=map;scr('end')}
 function lose(why){if(mode!=='play')return;mode='over';const c=run.coins+items.reduce((a,i)=>a+(i.k==='coin'?i.v:0),0);bank();if(ND.endless)save.best=Math.max(save.best,wave+1);store();play('steal');show('The raid succeeded',why+` You keep the ${c} coins you picked up, so you have ${save.coins} to spend.`+(ND.endless?` Best run: wave ${save.best}.`:''),'Try again',()=>startLevel(lvl))}
 function purse(){for(const q of document.querySelectorAll('.purse'))q.textContent=save.coins+' coins'}
@@ -432,7 +447,7 @@ function target(x,y,R=900){let b=null,bd=R;for(const e of foes){const d=Math.hyp
 function lock(p){const sc=e=>e.dead||e.gone||Math.abs(e.x-p.x)>vw*.56?1e9:Math.hypot(e.x-p.x,e.y-e.r-p.y+50)*(e.carry?.5:1)*((e.x-p.x)*p.face<0?1.7:1);let b=null,bs=1e9;for(const e of foes){const q=sc(e)*(e===p.tgt?.6:1);if(q<bs){bs=q;b=e}}return b}
 function toss(x,y,tx,ty,sp,o){const d=Math.max(40,Math.hypot(tx-x,ty-y)),t=d/sp;shots.push(Object.assign({x,y,vx:(tx-x)/t,vy:(ty-y)/t-.5*(o.g||0)*t,l:2.4,r:8},o))}
 function stepPlayer(p,dt){const i=p.in;
- if(touch){p.atq=Math.max(0,(p.atq||0)-dt);const on=i.at||p.atq>0;let c=1e9;if(on)for(const e of foes)c=Math.min(c,Math.hypot(e.x-p.x,e.y-e.r-p.y+48)-e.r);i.sl=on&&c<82+reach()?1:0;i.th=on&&!i.sl?1:0;if(p.hp<=2&&p.sp>=33&&p.down<=0)i.he=1}
+ if(touch){p.atq=Math.max(0,(p.atq||0)-dt);const on=i.at||p.atq>0;let c=1e9;if(on)for(const e of foes)c=Math.min(c,Math.hypot(e.x-p.x,e.y-e.r-p.y+48)-e.r);p.melT=Math.max(0,(p.melT||0)-dt);if(c<82+reach())p.melT=.3;i.sl=on&&c<82+reach()+(p.melT>0?24:0)?1:0;i.th=on&&!i.sl?1:0;if(p.hp<=2&&p.sp>=33&&p.down<=0)i.he=1}
  for(const k of['inv','dcd','slashT','scd','throwT','tcd','coy','buf'])p[k]=Math.max(0,p[k]-dt);p.sq*=.86;
  if(p.down>0){p.down-=dt;p.vx*=.9;if(p.down<=0){p.hp=Math.max(3,maxHp()-2);p.inv=2;puff(p.x,p.y-30,24)}}
  const free=p.down<=0;if(i.jp)p.buf=.12;
@@ -441,7 +456,7 @@ function stepPlayer(p,dt){const i=p.in;
   if(i.da&&p.dcd<=0){p.dash=.17;p.dcd=.62;p.hitSet=new Set;play('dash')}
   if(p.buf>0&&(p.coy>0||p.air<up('leap'))){if(p.coy<=0){p.air++;puff(p.x,p.y,10)}p.vy=-TUNE.jump;p.on=false;p.coy=p.buf=0;p.sq=-.14;play('jump')}
   if(!i.j&&p.vy<-380&&!p.pogo)p.vy=lerp(p.vy,-380,.4);
-  p.cbT-=dt;if(i.sl&&p.scd<=0){p.cb=p.cbT>0?(p.cb+1)%3:0;p.cbT=.7;p.fin=p.cb===2;p.slashT=p.fin?.3:.2;p.scd=p.fin?.44:.27;p.gunT=0;p.alt=!p.alt;p.hitSet=new Set;let near=null,bd=1e9;for(const e of foes){const d=Math.hypot(e.x-p.x,e.y-e.r-p.y+48)-e.r;if(d<bd){bd=d;near=e}}
+  p.cbT-=dt;if(i.sl&&p.scd<=0){p.cb=p.cbT>0?(p.cb+1)%3:0;p.cbT=.7;p.fin=p.cb===2;p.slashT=p.fin?.3:.2;p.scd=p.fin?.44:.27;p.a0=p.ca;p.gunT=0;p.alt=p.stow<.35&&!p.alt;p.hitSet=new Set;let near=null,bd=1e9;for(const e of foes){const d=Math.hypot(e.x-p.x,e.y-e.r-p.y+48)-e.r;if(d<bd){bd=d;near=e}}
    const dx=near?near.x-p.x:0,dy=near?near.y-near.r-p.y+48:0,close=near&&bd<95+reach();if(close&&(!mv||i.at)&&Math.abs(dx)>12)p.face=sgn(dx);
    p.sd=!p.on&&(i.d||close&&dy>45&&Math.abs(dx)<near.r+30)?2:(i.u&&p.on)||close&&dy<-60&&Math.abs(dx)<near.r+45?1:0;if(p.fin&&p.sd)p.fin=false,p.slashT=.2;if(p.on&&!p.sd)p.vx+=p.face*(p.fin?420:210);play(p.fin?'dash':'slash')}
   const G=GUNS[p.gun],hands=1+up('mitts')*.22;if(i.sw){let n=p.gun;do n=(n+i.sw+GUNS.length)%GUNS.length;while(!save.guns.includes(GUNS[n].id));if(n!==p.gun){p.gun=n;save.last=GUNS[n].id;p.rel=0;p.gunT=1;play('reload')}}
@@ -464,7 +479,7 @@ function stepPlayer(p,dt){const i=p.in;
  const py=p.y;p.vy+=TUNE.gravity*dt;if(p.dash>0)p.vy=0;p.vy=Math.min(p.vy,1300);p.x=clamp(p.x+p.vx*dt,30,W-30);p.y+=p.vy*dt;const was=p.on;p.on=false;let fl=0;
  if(p.vy>=0)for(const q of PLATS)if(p.x>q.x-6&&p.x<q.x+q.w+6&&py<=q.y+2&&p.y>=q.y&&!(i.d&&was&&!i.sl)){fl=q.y}
  if(p.y>=fl&&p.vy>=0){if(!was&&p.vy>300){p.sq=.16;puff(p.x,fl,5,'#ffffff',120)}p.y=fl;p.vy=0;p.on=true;p.air=0;p.coy=.09;p.pogo=false}
- p.ph+=Math.abs(p.vx)*dt*.034;if(p.on&&Math.abs(p.vx)>250&&Math.random()<.16)puff(p.x,p.y,1,'#ffffff',60);
+ pose(p,dt);p.ph+=Math.abs(p.vx)*dt*.034;if(p.on&&Math.abs(p.vx)>250&&Math.random()<.16)puff(p.x,p.y,1,'#ffffff',60);
  for(const k of['jp','da','bo','he','ul','rl','sw'])i[k]=0;if(ND&&ND.wind&&p.dash<=0)p.x=clamp(p.x+Math.sin(T*.5)*70*dt,30,W-30)}
 function atGate(e,px){for(const q of gates)if(q.hp>0){const s=sgn(px-q.x),m=Math.min(e.r*.6,24)+14;if((e.x-q.x)*s<m&&Math.abs(px-q.x)<140){e.x=q.x+s*m;return q}}return null}
 function hitGate(q,d){if(q.hp<=0)return;q.hp-=d;q.bang=.1;if(q.hp<=0){q.hp=0;play('boom');shake=Math.max(shake,14);puff(q.x,-50,22,'#a9683f',360,'feather');say(q.x,-140,'Gate down!')}}
@@ -594,7 +609,7 @@ function renderTitle(dt){const tall=w<h,u=tall?Math.min(w/440,h/860):Math.min(h/
  /* the gang closes in; every few seconds Santa swings and they flinch */
  const flinch=cyc<.75?Math.sin(cyc/.75*Math.PI):0,gang=tall?[[-196,26,1.15,'chonk',1],[-138,2,1.3,'napper',1],[-92,34,1.6,'waddler',1],[94,34,1.55,'waddler',-1],[148,8,1.25,'slider2',-1],[196,36,1.35,'chucker',-1]]:[[-330,6,1.5,'napper',1],[-262,40,2,'waddler',1],[-168,14,1.7,'waddler',1],[182,16,1.7,'waddler',-1],[270,42,2,'chucker',-1],[356,14,1.6,'napper',-1]];
  const cast=gang.map(([x,y,s,k,d],i)=>({y:y+(tall?4:0),f(){const near=Math.abs(x)<(tall?120:200),X=cx+(x-d*flinch*(near?20:8))*u,Y=top(clamp(X,0,w))+y*u;at(X,Y,s*u);oval(g,0,1,26,6,'#2e4d8a55');penguin({x:0,y:-flinch*(near?16:5)-(calm?0:Math.abs(Math.sin(T*2.6+i*1.7))*3),r:30,k:k==='slider2'?'waddler':k,dir:d,ph:calm?i:T*3+i*1.9,carry:null,stun:0,wind:k==='chucker'?1:0,hit:0})}}));
- if(!hero)hero=makePlayer();Object.assign(hero,{x:0,y:0,gun:0,face:Math.floor((calm?0:T)/4.6)%2?-1:1,slashT:cyc<.3?.3-cyc:0,fin:true,sd:0});
+ if(!hero)hero=makePlayer();Object.assign(hero,{x:0,y:0,gun:0,face:Math.floor((calm?0:T)/4.6)%2?-1:1,slashT:cyc<.3?.3-cyc:0,fin:true,sd:0});pose(hero,dt);
  cast.push({y:tall?30:26,f(){const s=u*(tall?1.75:2.35);at(cx,top(cx)+(tall?30:26)*u,s);glow('gold',0,-55,120,.5);oval(g,0,1,30,7,'#2e4d8a66');santa(hero)}});
  cast.sort((a,b)=>a.y-b.y).forEach(q=>q.f());
  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#fff';for(const f of flakes){f.y+=dt*.05*f.z;f.x+=dt*(Math.sin(T+f.s)*.012-.012*f.z);if(f.y>1)f.y-=1;const x=((f.x%1)+1)%1;g.globalAlpha=.35+f.z*.33;g.beginPath();g.arc(x*w,f.y*h,f.z*2.2*(f.z>1.35?1.7:1),0,TAU);g.fill()}g.globalAlpha=1;g.drawImage(layers.vig,0,0,w,h)}
