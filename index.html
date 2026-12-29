@@ -45,7 +45,7 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
  <div class="m"><div id="night"></div><div id="bars"></div><div id="streak" hidden><span></span><div></div></div></div>
  <div class="r"><div id="pr"></div><div id="el"></div><div id="co"></div><button id="pz" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
 </div>
-<div id="pm" hidden><h2>Paused</h2><button id="rs">Keep fighting</button><button id="ps" hidden>Santa's workshop</button><button id="mu">Sound on</button><button class="fs" hidden>Full screen</button><button id="quit">Quit to map</button></div>
+<div id="pm" hidden><h2>Paused</h2><button id="rs">Keep fighting</button><button id="ps" hidden>Santa's workshop</button><button id="mu">Sound on</button><button id="vb" hidden>Vibration on</button><button class="fs" hidden>Full screen</button><button id="quit">Quit to map</button></div>
 <div id="toast" role="status"></div>
 <div id="card" aria-live="polite"><h2 id="ct"></h2><p id="cs"></p></div>
 
@@ -54,6 +54,8 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
 #title{gap:clamp(12px,3vh,26px);overflow:hidden}
 #logo{line-height:0;width:min(46vw,100vh,820px)}#logo canvas{position:static;width:100%;height:auto}
 .menu{display:flex;flex-direction:column;gap:12px;width:min(46vw,100vh,820px);align-items:center}
+/* iPhone haptics: an invisible native switch label sits over each button (see "haptics" in the script) */
+:where(.hx button,.hx #wp){position:relative}.hxl{position:absolute;inset:0;overflow:hidden;opacity:0;border-radius:inherit;cursor:inherit}.hxl input{position:absolute;left:0;top:0;margin:0;pointer-events:none}button:disabled>.hxl,.hxoff .hxl{pointer-events:none}
 #go{position:relative;font:400 clamp(28px,5.8vh,46px)/1 'Lilita One',Alegreya,serif;color:#fff;background:linear-gradient(#ee3550,#c21a38);border:4px solid var(--ink);border-radius:22px;padding:.5em 1.9em .52em;box-shadow:inset 0 -7px 0 #8f1230,0 7px 0 var(--ink),0 16px 26px #10183f80;text-shadow:0 3px 0 #7d0f2a;transition:transform .12s,box-shadow .12s;animation:beat 2.6s ease-in-out infinite}
 #go svg{position:absolute;left:-10px;right:-10px;top:-15px;width:calc(100% + 20px);height:30px;overflow:visible}
 #go:hover{background:linear-gradient(#ff4c66,#d32142)}#go:active{animation:none;transform:translateY(6px);box-shadow:inset 0 -4px 0 #8f1230,0 1px 0 var(--ink)}
@@ -97,7 +99,7 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
  <h1 id="logo" aria-label="North Pole Under Siege"><canvas width="1240" height="660" aria-hidden="true"></canvas></h1>
  <div class="menu"><button id="go"><svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M6 17C2 6 14 3 26 6 40 0 58 1 72 5 90 0 112 1 128 5 146 0 166 2 178 6 190 3 199 8 194 17 192 25 184 25 180 18 174 14 168 16 165 22 161 29 153 28 151 20 140 14 118 15 106 17 103 26 94 26 91 18 74 14 60 15 50 18 47 28 37 28 34 19 28 15 22 16 19 20 15 26 8 25 6 17Z" fill="#fff" stroke="#121a3c" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>Play<span id="next"></span></button>
  <div class="row"><button class="ghost" id="hb">How to play</button><button class="ghost fs" hidden>Full screen</button><button class="ghost" id="fh" hidden>Full screen</button></div></div>
- <span id="ver">Version 3.0</span>
+ <span id="ver">Version 3.1</span>
 </div>
 <div id="how" role="dialog" aria-modal="true" aria-labelledby="hh" hidden><div><h2 id="hh">How to play</h2><p>Hold the gates, save the presents, and spend your coins on ridiculous weapons. If Santa runs out of health, or you lose every present or every elf, the raid wins.</p>
  <dl class="keys" id="kd">
@@ -397,7 +399,24 @@ function audio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudio
 function tone(f,t,d,v,type='sine',to=out,slide){if(!ac)return;const o=ac.createOscillator(),q=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);q.gain.setValueAtTime(.0001,t);q.gain.linearRampToValueAtTime(v,t+.006);q.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(q).connect(to);o.start(t);o.stop(t+d+.02)}
 let nb;function noise(d,v,f,t){if(!ac)return;t=t||ac.currentTime;if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=ac.createBufferSource(),q=ac.createGain(),l=ac.createBiquadFilter();s.buffer=nb;l.type='bandpass';l.frequency.value=f;q.gain.setValueAtTime(v,t);q.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(l).connect(q).connect(out);s.start(t,rnd(.4),d+.02)}
 const N=m=>440*2**((m-69)/12),sfx={slash(){noise(.13,.35,2600)},hit(){noise(.09,.6,700);tone(190,ac?.currentTime,.12,.35,'triangle',out,70)},throw(){noise(.08,.2,1500)},hurt(){tone(300,ac?.currentTime,.3,.4,'sawtooth',out,80)},dash(){noise(.22,.3,1100)},boom(){noise(.5,.9,240);tone(110,ac?.currentTime,.5,.6,'sine',out,34)},get(){[76,81,88].forEach((n,i)=>tone(N(n),ac?.currentTime+i*.07,.3,.2))},steal(){[70,66,61].forEach((n,i)=>tone(N(n),ac?.currentTime+i*.11,.25,.22,'triangle'))},roar(){noise(1,.8,320);tone(120,ac?.currentTime,.9,.45,'sawtooth',out,55)},rifle(){noise(.06,.38,1900);tone(240,ac?.currentTime,.06,.22,'square',out,90)},shotgun(){noise(.24,.9,900);tone(140,ac?.currentTime,.2,.5,'triangle',out,45)},bow(){tone(900,ac?.currentTime,.12,.2,'triangle',out,260);noise(.08,.25,3800)},coin(){tone(1320,ac?.currentTime,.07,.12,'square');tone(1760,ac?.currentTime+.06,.16,.11,'square')},hammer(){noise(.05,.5,1200);tone(420,ac?.currentTime,.06,.25,'triangle',out,200)},reload(){noise(.05,.3,2400);tone(500,ac?.currentTime+.07,.05,.15,'square')},s1(){tone(N(79),ac.currentTime,.4,.3);tone(N(91),ac.currentTime,.3,.1)},s2(){tone(N(83),ac.currentTime,.4,.3);tone(N(95),ac.currentTime,.3,.1)},s3(){for(const[n,d]of[[86,0],[91,.09],[98,.18]])tone(N(n),ac.currentTime+d,.6,.28)},tick(){tone(1500,ac.currentTime,.03,.07,'square')},pop(){noise(.35,.28,rnd(500,1400));tone(rnd(200,340),ac.currentTime,.2,.12,'sine',out,60)},fanfare(){[[67,0,.16],[67,.16,.1],[67,.27,.1],[72,.38,.5],[76,.38,.5],[79,.7,.9],[84,.7,.9],[88,.7,.9]].forEach(([n,t,d])=>{tone(N(n),ac.currentTime+t,d,.24,'triangle');tone(N(n),ac.currentTime+t,d,.07,'square')})},bells(){for(let i=0;i<10;i++)tone(N(88+i%2*3),ac?.currentTime+i*.09,.2,.16)},jump(){tone(280,ac?.currentTime,.1,.1,'sine',out,430)}};
-const play=k=>{if(ac&&!muted&&!paused)sfx[k]()};
+const play=k=>{if(paused)return;buzz(k);if(ac&&!muted)sfx[k]()};
+/* ============ haptics ============ */
+/* Android: real vibration patterns. iPhone: Safari has no vibration call, only the tick of its native switch.
+   Up to iOS 26.4 the page can flip a hidden switch itself, so game events tick too. From iOS 26.5 only a real tap
+   on a switch ticks, so every button also wears an invisible one. */
+const VIB=touch&&!!navigator.vibrate,SWT=touch&&!VIB&&'switch' in HTMLInputElement.prototype,hapOn=()=>save.hap!==0;
+/* [importance, on, off, on...] in milliseconds; a weaker buzz never cuts off a stronger one */
+const HAP={tap:[0,8],slash:[0,7],throw:[0,6],jump:[0,7],rifle:[0,6],reload:[0,9],bow:[1,14],dash:[1,14],hammer:[1,12],get:[1,14],hit:[1,13],shotgun:[2,30],s2:[2,14,40,20],s3:[2,14,40,14,40,26],boom:[3,45],bells:[3,18,50,18,50,18],steal:[3,30,60,30],roar:[4,50,40,90],hurt:[4,60],fanfare:[4,22,60,22,60,22,60,70]};
+let hapEnd=0,hapLv=0,hapSw;
+function swLabel(){const l=document.createElement('label'),i=document.createElement('input');l.className='hxl';l.setAttribute('aria-hidden','true');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;i.onclick=e=>e.stopPropagation();l.append(i);return l}
+function buzz(k){const q=HAP[k];if(!q||!hapOn()||!(VIB||SWT))return;const t=performance.now();if(t<hapEnd&&q[0]<=hapLv&&q[0]<4)return;
+ if(VIB){if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;const p=q.slice(1);hapLv=q[0];hapEnd=t+p.reduce((a,b)=>a+b,0)+35;try{navigator.vibrate(p)}catch(e){}return}
+ if(!q[0])return;const n=q.length>>1;hapLv=q[0];hapEnd=t+n*95;for(let i=0;i<n;i++)setTimeout(()=>{if(hapOn()&&!paused)hapSw.click()},i*95)}
+function setHap(on){if(on!==undefined){save.hap=on?1:0;store()}document.body.classList.toggle('hxoff',!hapOn());$('vb').textContent=hapOn()?'Vibration on':'Vibration off';if(!hapOn()&&VIB)navigator.vibrate(0)}
+$('vb').hidden=!(VIB||SWT);$('vb').onclick=e=>{setHap(!hapOn());buzz('get');e.currentTarget.blur()};
+if(VIB)addEventListener('pointerdown',e=>{if(e.target.closest?.('button:not(:disabled),#wp'))buzz('tap')},true);
+if(SWT){document.body.classList.add('hx');hapSw=swLabel();hapSw.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;pointer-events:none';hapSw.addEventListener('click',e=>e.stopPropagation());document.body.append(hapSw);
+ const wear=()=>{for(const b of document.querySelectorAll('button,#wp'))if(!b.querySelector('.hxl'))b.append(swLabel())};wear();new MutationObserver(wear).observe(document.body,{childList:true,subtree:true})}
 /* pausing freezes all sound mid-note; resuming picks the tune up from the same spot */
 function hush(){if(!ac)return;const p=paused;(p?ac.suspend():ac.resume()).then(()=>{if(p!==paused)hush()}).catch(()=>{})}
 function music(){if(!ac||paused||ac.state!=='running')return;const duel=mode==='play'&&foes.some(e=>FOES[e.k].boss),st=mode==='play'?duel?.132:.158:.2;if(nextT<ac.currentTime-.5)nextT=ac.currentTime+.05;while(nextT<ac.currentTime+.2){const i=beat%6,bar=Math.floor(beat/6),sec=Math.floor(bar/8)%3,fight=mode==='play'&&foes.length,hi=sec===1?4:0;
@@ -700,7 +719,7 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mpos=e;if(mth)
 cv.addEventListener('mousedown',e=>{if(mode!=='play'||touch)return;const i=players[0].in;if(e.button===2){mth=true;aim(e);i.th=1;players[0].thq=.2}else if(e.button===0&&!e.ctrlKey)i.sl=1});
 addEventListener('mouseup',e=>{const i=players[0]?.in;if(!i)return;if(e.button===2){i.th=0;mth=false;i.aim=null}else i.sl=0});addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',()=>{held.clear();const i=players[0]?.in;if(i)for(const k of['l','r','u','d','j','sl','th','at'])i[k]=0;if(mode==='play'&&!paused)pause()});
-function pause(){if(mode!=='play'||players[0].out)return;if(visit)return leaveShop();letGo();paused=!paused;hush();clearTimeout(card.t);document.body.classList.remove('cine');$('card').classList.remove('on');$('pm').hidden=!paused;$('ps').hidden=!ND.endless;$('pad').hidden=!touch||paused;letGo()}
+function pause(){if(mode!=='play'||players[0].out)return;if(visit)return leaveShop();letGo();paused=!paused;hush();clearTimeout(card.t);document.body.classList.remove('cine');$('card').classList.remove('on');if(paused&&VIB)navigator.vibrate(0);$('pm').hidden=!paused;$('ps').hidden=!ND.endless;$('pad').hidden=!touch||paused;letGo()}
 function mute(){muted=!muted;if(out)out.gain.value=muted?0:.5;$('mu').textContent=muted?'Sound off':'Sound on'}
 $('pz').onclick=e=>{pause();e.currentTarget.blur()};$('rs').onclick=()=>pause();$('mu').onclick=e=>{mute();e.currentTarget.blur()};
 /* full screen: a real toggle where the browser has one; iPhones get the Home Screen tip instead */
@@ -716,8 +735,8 @@ if(touch){document.body.classList.add('touch');
  const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
  $('pad').innerHTML='<div id="stick"><div id="base"><div id="knob"></div></div></div>';
  for(const[k,t,d]of[['at','Attack','<path d="M8 21V8a4.500 4.500 0 0 1 9 0v2"/><path d="M8 17l0 0M8 12.500l0 0" stroke-width="4"/>'],['j','Jump','<path d="M12 20V5M5 12l7-7 7 7"/>'],['da','Dash','<path d="M5 5l7 7-7 7M13 5l7 7-7 7"/>'],['bo','Ornament bomb','<circle cx="12" cy="14" r="7"/><path d="M10 4.500h4V7h-4zM6 13q6 3 12 0"/>'],['ul','Sleigh bomb run','<path d="M3 8c1 6 2 8 5 8h9c3 0 3-3 3-6-2 0-2 2-4 2H9C7 12 7 8 3 8zM4 20h14c2 0 3-1 3-2M8 16v4M16 16v4"/>']]){const b=document.createElement('button');b.innerHTML=ic(d);b.setAttribute('aria-label',t);b.id='b-'+k;const send=on=>act(k,on);
-  b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');if(k==='at'&&players[0])players[0].atq=.2;send(true)};b.release=b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{b.classList.remove('on');act(k,false)};$('pad').append(b)}
- $('wp').onpointerdown=e=>{e.preventDefault();act('sw',true)};
+  b.onpointerdown=e=>{if(!SWT){e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}}b.classList.add('on');if(k==='at'&&players[0])players[0].atq=.2;send(true)};b.release=b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{b.classList.remove('on');act(k,false)};$('pad').append(b)}
+ $('wp').onpointerdown=e=>{if(!SWT)e.preventDefault();act('sw',true)};
  /* floating thumb stick: it appears wherever the left thumb lands */
  const st=$('stick'),ba=$('base'),kn=$('knob'),REACH=46;/* dir: it takes a clear push to start running and an almost centred thumb to stop, so a trembling thumb cannot stutter */
  let dir=0,id=null,ox=0,oy=0;
@@ -746,7 +765,7 @@ let last=0,acc=0;
 function frame(t){requestAnimationFrame(frame);let dt=Math.min(.05,(t-last)/1000||0);last=t;if(!paused){if(freeze>0)freeze-=dt;else{slowT=Math.max(0,slowT-dt);acc+=dt*(slowT>0?.32:1);while(acc>=1/60){step(1/60);acc-=1/60}}if(mpos&&mode==='play'&&players[0].in.aim)aim(mpos)}drawAt(clamp(acc*60,0,1),paused?0:dt);music()}
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(innerWidth!==w||innerHeight!==h)resize()},120)});
 window.claude?.hot?.snapshot?.(()=>({save}));
-function boot(d){load(d&&d.save);run=newRun();players=[makePlayer()];resize();title();requestAnimationFrame(frame);document.fonts?.ready.then(()=>buildScene());drawLogo();document.fonts?.load('80px "Lilita One"').then(()=>{drawLogo();seat()}).catch(()=>{})}
+function boot(d){load(d&&d.save);setHap();run=newRun();players=[makePlayer()];resize();title();requestAnimationFrame(frame);document.fonts?.ready.then(()=>buildScene());drawLogo();document.fonts?.load('80px "Lilita One"').then(()=>{drawLogo();seat()}).catch(()=>{})}
 window.NorthPole={step,startLevel,shop,map,get save(){return save},trial(k){foes=[];queue=[k];spawnT=0;wave=ND.w.length-1},get s(){return{focus,shots,mode,run,players,foes,elves,items,queue,wave,score,gates}}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }</script>
