@@ -55,7 +55,7 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
 #logo{line-height:0;width:min(46vw,100vh,820px)}#logo canvas{position:static;width:100%;height:auto}
 .menu{display:flex;flex-direction:column;gap:12px;width:min(46vw,100vh,820px);align-items:center}
 /* iPhone haptics: an invisible native switch label sits over each button (see "haptics" in the script) */
-:where(.hx button,.hx #wp){position:relative}.hxl{position:absolute;inset:0;overflow:hidden;opacity:0;border-radius:inherit;cursor:inherit}.hxl input{position:absolute;left:0;top:0;margin:0;pointer-events:none}button:disabled>.hxl,.hxoff .hxl{pointer-events:none}
+:where(.hx button,.hx #wp){position:relative}.hxl{position:absolute;inset:0;overflow:hidden;opacity:0;border-radius:inherit;cursor:inherit}.hxl input{position:absolute;left:0;top:0;margin:0;pointer-events:none}button:disabled>.hxl,.hxoff .hxl{pointer-events:none}.hxg{position:absolute;inset:0;overflow:hidden;opacity:0;border-radius:inherit}.hxg input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;touch-action:none}.hxoff .hxg,.hxoff .hxg input{pointer-events:none}
 #go{position:relative;font:400 clamp(28px,5.8vh,46px)/1 'Lilita One',Alegreya,serif;color:#fff;background:linear-gradient(#ee3550,#c21a38);border:4px solid var(--ink);border-radius:22px;padding:.5em 1.9em .52em;box-shadow:inset 0 -7px 0 #8f1230,0 7px 0 var(--ink),0 16px 26px #10183f80;text-shadow:0 3px 0 #7d0f2a;transition:transform .12s,box-shadow .12s;animation:beat 2.6s ease-in-out infinite}
 #go svg{position:absolute;left:-10px;right:-10px;top:-15px;width:calc(100% + 20px);height:30px;overflow:visible}
 #go:hover{background:linear-gradient(#ff4c66,#d32142)}#go:active{animation:none;transform:translateY(6px);box-shadow:inset 0 -4px 0 #8f1230,0 1px 0 var(--ink)}
@@ -99,7 +99,7 @@ button:hover{background:var(--gold)}button:focus-visible{outline:3px solid var(-
  <h1 id="logo" aria-label="North Pole Under Siege"><canvas width="1240" height="660" aria-hidden="true"></canvas></h1>
  <div class="menu"><button id="go"><svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M6 17C2 6 14 3 26 6 40 0 58 1 72 5 90 0 112 1 128 5 146 0 166 2 178 6 190 3 199 8 194 17 192 25 184 25 180 18 174 14 168 16 165 22 161 29 153 28 151 20 140 14 118 15 106 17 103 26 94 26 91 18 74 14 60 15 50 18 47 28 37 28 34 19 28 15 22 16 19 20 15 26 8 25 6 17Z" fill="#fff" stroke="#121a3c" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>Play<span id="next"></span></button>
  <div class="row"><button class="ghost" id="hb">How to play</button><button class="ghost fs" hidden>Full screen</button><button class="ghost" id="fh" hidden>Full screen</button></div></div>
- <span id="ver">Version 3.1</span>
+ <span id="ver">Version 3.2</span>
 </div>
 <div id="how" role="dialog" aria-modal="true" aria-labelledby="hh" hidden><div><h2 id="hh">How to play</h2><p>Hold the gates, save the presents, and spend your coins on ridiculous weapons. If Santa runs out of health, or you lose every present or every elf, the raid wins.</p>
  <dl class="keys" id="kd">
@@ -402,21 +402,33 @@ const N=m=>440*2**((m-69)/12),sfx={slash(){noise(.13,.35,2600)},hit(){noise(.09,
 const play=k=>{if(paused)return;buzz(k);if(ac&&!muted)sfx[k]()};
 /* ============ haptics ============ */
 /* Android: real vibration patterns. iPhone: Safari has no vibration call, only the tick of its native switch.
-   Up to iOS 26.4 the page can flip a hidden switch itself, so game events tick too. From iOS 26.5 only a real tap
-   on a switch ticks, so every button also wears an invisible one. */
+   Menu buttons wear an invisible switch, so a tap ticks. The thumb stick and fight buttons wear a "grip": a switch the
+   thumb rests on. Safari ticks each time a held switch crosses under the finger, so for every shot or hit we slide the
+   switch to the other side of the thumb and the next tiny finger movement plays the tick. With no thumb on a grip we
+   flip a hidden switch instead, which only iOS 26.4 and older will play. */
 const VIB=touch&&!!navigator.vibrate,SWT=touch&&!VIB&&'switch' in HTMLInputElement.prototype,hapOn=()=>save.hap!==0;
 /* [importance, on, off, on...] in milliseconds; a weaker buzz never cuts off a stronger one */
-const HAP={tap:[0,8],slash:[0,7],throw:[0,6],jump:[0,7],rifle:[0,6],reload:[0,9],bow:[1,14],dash:[1,14],hammer:[1,12],get:[1,14],hit:[1,13],shotgun:[2,30],s2:[2,14,40,20],s3:[2,14,40,14,40,26],boom:[3,45],bells:[3,18,50,18,50,18],steal:[3,30,60,30],roar:[4,50,40,90],hurt:[4,60],fanfare:[4,22,60,22,60,22,60,70]};
+const HAP={tap:[0,8],slash:[0,7],throw:[0,6],jump:[0,7],rifle:[0,6],reload:[0,9],bow:[1,14],dash:[1,14],hammer:[1,12],get:[1,14],hit:[1,13],pow:[1,11],ko:[2,26],shotgun:[2,30],s2:[2,14,40,20],s3:[2,14,40,14,40,26],boom:[3,45],bells:[3,18,50,18,50,18],steal:[3,30,60,30],roar:[4,50,40,90],hurt:[4,60],fanfare:[4,22,60,22,60,22,60,70]};
+/* iPhone: [importance, ticks, gap in ms]. Every tick is equally strong, so weight comes from how many land close together */
+const TICK={slash:[0,1],throw:[0,1],jump:[0,1],rifle:[0,1],reload:[0,1],bow:[1,2],dash:[1,2],hammer:[1,1],get:[1,1],hit:[1,2],pow:[1,2],ko:[2,3],shotgun:[2,3],s2:[2,2,70],s3:[2,3,70],boom:[3,7],bells:[3,3,90],steal:[3,3,80],hurt:[4,6],roar:[4,12,38],fanfare:[4,6,85]};
+let hapQ=[];const grips=[];
+function grip(){const d=document.createElement('div'),i=swLabel().firstChild;d.className='hxg';d.setAttribute('aria-hidden','true');d.append(i);const G={i,t:0,on:false};grips.push(G);
+ const side=()=>{i.style.transform=`translateX(${G.on?-4000:4000}px)`;i.getBoundingClientRect()},rest=()=>{G.t=0;i.style.transform=''};
+ i.addEventListener('touchstart',e=>{if(e.targetTouches.length!==1)return;G.t=performance.now();G.on=i.checked;side()},{passive:true});
+ i.addEventListener('touchmove',()=>{const t=performance.now();if(!G.t||t-G.t<230)return;while(hapQ.length&&t-hapQ[0]>110)hapQ.shift();if(!hapQ.length||hapQ[0]>t+4||paused||!hapOn())return;hapQ.shift();G.on=!G.on;side()},{passive:true});
+ for(const n of['touchend','touchcancel'])i.addEventListener(n,()=>setTimeout(rest));G.rest=rest;return d}
+const gripped=()=>{const t=performance.now();return grips.some(G=>G.t&&t-G.t>180)};
 let hapEnd=0,hapLv=0,hapSw;
 function swLabel(){const l=document.createElement('label'),i=document.createElement('input');l.className='hxl';l.setAttribute('aria-hidden','true');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;i.onclick=e=>e.stopPropagation();l.append(i);return l}
-function buzz(k){const q=HAP[k];if(!q||!hapOn()||!(VIB||SWT))return;const t=performance.now();if(t<hapEnd&&q[0]<=hapLv&&q[0]<4)return;
+function buzz(k){const q=SWT?TICK[k]:HAP[k];if(!q||!hapOn()||!(VIB||SWT))return;const t=performance.now();if(t<hapEnd&&q[0]<=hapLv&&q[0]<4)return;
  if(VIB){if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;const p=q.slice(1);hapLv=q[0];hapEnd=t+p.reduce((a,b)=>a+b,0)+35;try{navigator.vibrate(p)}catch(e){}return}
- if(!q[0])return;const n=q.length>>1;hapLv=q[0];hapEnd=t+n*95;for(let i=0;i<n;i++)setTimeout(()=>{if(hapOn()&&!paused)hapSw.click()},i*95)}
+ const n=q[1],gap=q[2]||32;hapLv=q[0];hapEnd=t+(n-1)*gap+20;if(gripped()){hapQ=Array.from({length:n},(_,i)=>t+i*gap);return}
+ if(!q[0])return;hapQ=[];for(let i=0;i<n;i++)setTimeout(()=>{if(hapOn()&&!paused)hapSw.click()},i*gap)}
 function setHap(on){if(on!==undefined){save.hap=on?1:0;store()}document.body.classList.toggle('hxoff',!hapOn());$('vb').textContent=hapOn()?'Vibration on':'Vibration off';if(!hapOn()&&VIB)navigator.vibrate(0)}
 $('vb').hidden=!(VIB||SWT);$('vb').onclick=e=>{setHap(!hapOn());buzz('get');e.currentTarget.blur()};
 if(VIB)addEventListener('pointerdown',e=>{if(e.target.closest?.('button:not(:disabled),#wp'))buzz('tap')},true);
 if(SWT){document.body.classList.add('hx');hapSw=swLabel();hapSw.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;pointer-events:none';hapSw.addEventListener('click',e=>e.stopPropagation());document.body.append(hapSw);
- const wear=()=>{for(const b of document.querySelectorAll('button,#wp'))if(!b.querySelector('.hxl'))b.append(swLabel())};wear();new MutationObserver(wear).observe(document.body,{childList:true,subtree:true})}
+ const wear=()=>{for(const b of document.querySelectorAll('button,#wp'))if(!b.querySelector('.hxl,.hxg'))b.append(b.parentNode.id==='pad'?grip():swLabel());const s=$('stick');if(s&&!s.querySelector('.hxg'))s.append(grip())};wear();new MutationObserver(wear).observe(document.body,{childList:true,subtree:true})}
 /* pausing freezes all sound mid-note; resuming picks the tune up from the same spot */
 function hush(){if(!ac)return;const p=paused;(p?ac.suspend():ac.resume()).then(()=>{if(p!==paused)hush()}).catch(()=>{})}
 function music(){if(!ac||paused||ac.state!=='running')return;const duel=mode==='play'&&foes.some(e=>FOES[e.k].boss),st=mode==='play'?duel?.132:.158:.2;if(nextT<ac.currentTime-.5)nextT=ac.currentTime+.05;while(nextT<ac.currentTime+.2){const i=beat%6,bar=Math.floor(beat/6),sec=Math.floor(bar/8)%3,fight=mode==='play'&&foes.length,hi=sec===1?4:0;
@@ -485,7 +497,7 @@ function stock(){purse();const mkb=(box,name,txt,label,can,buy,id)=>{const a=doc
  for(const k in GEAR){const[n,t,m,c,sp]=GEAR[k],l=up(k),cost=c*(l+1),full=l>=m;mkb($(sp?'gs':'gu'),n,`${t} Level ${l} of ${m}.`,full?'Maxed out':save.coins>=cost?`Buy for ${cost} coins`:`${cost} coins, need ${cost-save.coins} more`,!full&&save.coins>=cost,()=>{save.coins-=cost;save.up[k]=l+1})}}
 function title(){mode='title';foes=[];items=[];shots=[];corpses=[];run=newRun();gates=[905,1495].map(x=>({x,hp:gateMax(),bang:0}));players=[makePlayer()];players[0].x=1580;players[0].face=-1;elves=[];for(let i=0;i<5;i++)elves.push({x:1010+i*95,st:'work',ph:i*2,d:i%2?1:-1,cd:9});lvl=0;layout(0);PLATS.length=1;scr('title');const n=save.stars.filter(Boolean).length;$('next').textContent=n?(LEVELS[n]?`Level ${n+1}: ${LEVELS[n].name}`:'Endless Winter'):'';$('next').hidden=!n;seat();buildScene()}
 function drop(e){if(!e.carry)return;if(e.carry.elf!==undefined){const q=elves[e.carry.elf];q.st='run';q.x=e.x;q.y=e.y-50;q.vy=-200;say(e.x,e.y-110,'Saved!')}else items.push({k:'present',x:e.x,y:e.y-50,vx:rnd(-90,90),vy:-320,c:e.carry.c,l:1e9});e.carry=null;e.grab=0}
-function strike(e,d,kx,ky=-140,spirit){if(e.dead||e.st==='enter')return;const F=FOES[e.k];d*=(1+has('fang')*.1)*(e.st==='dizzy'?1.6:1);e.hp-=d;e.hit=.13;if(!F.boss){const m=e.k==='chonk'?.3:1;e.vx=kx*m;if(e.k!=='jet'&&ky)e.vy=ky*m;e.stun=(Math.abs(kx)>100?.24:.05)*m+.03}
+function strike(e,d,kx,ky=-140,spirit){if(e.dead||e.st==='enter')return;const F=FOES[e.k];d*=(1+has('fang')*.1)*(e.st==='dizzy'?1.6:1);e.hp-=d;e.hit=.13;buzz(e.hp<=0?'ko':'pow');if(!F.boss){const m=e.k==='chonk'?.3:1;e.vx=kx*m;if(e.k!=='jet'&&ky)e.vy=ky*m;e.stun=(Math.abs(kx)>100?.24:.05)*m+.03}
  bits.push({x:e.x+rnd(-16,16),y:e.y-e.r*2-8,vx:0,vy:-90,l:.5,m:.5,k:'text',t:''+Math.round(d),z:d>=20?28:19});
  puff(e.x,e.y-e.r,F.boss?5:4,'#ffffff',240);if(spirit)for(const p of players)p.sp=Math.min(100,p.sp+7*(1+up('bell')*.5+has('crown')*.5));
  if(e.hp<=0&&F.boss)return fell(e);
@@ -748,15 +760,15 @@ if(touch){document.body.classList.add('touch');
  const drop=()=>{id=null;dir=0;kn.style.transform='';ba.style.cssText='';ba.classList.remove('on');act('l',false);act('r',false);act('d',false)};
  const stop=e=>{if(e.pointerId===id)drop()};
  /* a new thumb always takes over, even if the phone never told us the last one lifted */
- st.onpointerdown=e=>{e.preventDefault();id=e.pointerId;dir=0;ox=e.clientX;oy=e.clientY;act('l',false);act('r',false);act('d',false);kn.style.transform='';try{st.setPointerCapture(id)}catch(_){}seatBase();ba.classList.add('on')};
+ st.onpointerdown=e=>{if(!SWT)e.preventDefault();id=e.pointerId;dir=0;ox=e.clientX;oy=e.clientY;act('l',false);act('r',false);act('d',false);kn.style.transform='';if(!SWT)try{st.setPointerCapture(id)}catch(_){}seatBase();ba.classList.add('on')};
  st.onpointermove=e=>{if(e.pointerId===id)move(e)};st.onlostpointercapture=stop;for(const n of['pointerup','pointercancel'])addEventListener(n,stop,true);
  const btns=[...$('pad').querySelectorAll('button')];letGo=()=>{drop();for(const b of btns)b.release()};
  /* safety net: iPhones sometimes drop a "finger lifted" event, so check every control against the fingers really on the glass */
- const audit=e=>{const on=[...e.touches].map(t=>t.target);if(id!==null&&!on.some(t=>st.contains(t)))drop();for(const b of btns)if(b.classList.contains('on')&&!on.some(t=>b.contains(t)))b.release()};
+ const audit=e=>{const on=[...e.touches].map(t=>t.target);if(id!==null&&!on.some(t=>st.contains(t)))drop();for(const b of btns)if(b.classList.contains('on')&&!on.some(t=>b.contains(t)))b.release();for(const G of grips)if(G.t&&!on.includes(G.i))setTimeout(G.rest)};
  for(const n of['touchstart','touchend','touchcancel'])document.addEventListener(n,audit,{passive:true,capture:true});
  for(const n of['blur','pagehide','orientationchange'])addEventListener(n,letGo);document.addEventListener('visibilitychange',letGo);
  for(const n of['gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
- document.addEventListener('touchmove',e=>{if(!e.target.closest('.scr,#how'))e.preventDefault()},{passive:false})}
+ document.addEventListener('touchmove',e=>{if(!e.target.closest('.scr,#how,.hxg'))e.preventDefault()},{passive:false})}
 /* phones suspend sound when you switch apps; wake it on the next tap */
 addEventListener('pointerdown',()=>{if(ac&&!paused&&ac.state!=='running')ac.resume()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!paused)pause()});
